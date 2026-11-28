@@ -6,6 +6,7 @@
  * Purpose:
  * - Define the compact semantic language WingMan currently needs to
  *   communicate about governed AI participation and backend operations.
+ * - Distinguish natural user conversation from structured WingMan protocol.
  * - Keep protocol meaning separate from transport, implementation details,
  *   provider-specific language, and user-facing natural language.
  * - Provide a stable vocabulary that may be extended as WingMan gains
@@ -17,10 +18,19 @@
  * - a list of every phrase a user or AI may say;
  * - a complete description of future WingMan capabilities.
  *
+ * The channel identifies the intended communication path:
+ * - USER carries natural conversation intended for the user.
+ * - WINGMAN carries structured operational communication intended for WingMan.
+ *
  * Human or AI language may eventually resolve into these semantic concepts.
  * WingMan reports and applies governed state; it does not infer authority
  * merely from conversational wording.
  */
+
+const CHANNEL = Object.freeze({
+  USER: "USER",
+  WINGMAN: "WINGMAN",
+});
 
 const ACTOR = Object.freeze({
   WINGMAN: "WINGMAN",
@@ -111,30 +121,44 @@ const VALUE = Object.freeze({
  * Semantic messages are deliberately small.
  *
  * A message states:
+ * - which communication path it belongs to;
  * - who produced it;
  * - what semantic action is being communicated;
  * - what the action concerns;
  * - optional structured context.
  *
- * Meaning belongs in structured fields rather than in invented command names.
+ * Meaning belongs in structured fields rather than invented command names.
  */
 function createMessage({
+  channel,
   actor,
   verb,
   subject,
   target = null,
   context = {},
 } = {}) {
+  if (!Object.values(CHANNEL).includes(channel)) {
+    throw new TypeError(
+      `Unknown WingMan communication channel: ${channel}`
+    );
+  }
+
   if (!Object.values(ACTOR).includes(actor)) {
-    throw new TypeError(`Unknown WingMan vocabulary actor: ${actor}`);
+    throw new TypeError(
+      `Unknown WingMan vocabulary actor: ${actor}`
+    );
   }
 
   if (!Object.values(VERB).includes(verb)) {
-    throw new TypeError(`Unknown WingMan vocabulary verb: ${verb}`);
+    throw new TypeError(
+      `Unknown WingMan vocabulary verb: ${verb}`
+    );
   }
 
   if (!Object.values(SUBJECT).includes(subject)) {
-    throw new TypeError(`Unknown WingMan vocabulary subject: ${subject}`);
+    throw new TypeError(
+      `Unknown WingMan vocabulary subject: ${subject}`
+    );
   }
 
   if (
@@ -148,12 +172,17 @@ function createMessage({
   }
 
   return Object.freeze({
+    channel,
     actor,
     verb,
     subject,
     target,
     context: Object.freeze({ ...context }),
   });
+}
+
+function isKnownChannel(value) {
+  return Object.values(CHANNEL).includes(value);
 }
 
 function isKnownActor(value) {
@@ -173,11 +202,13 @@ function isKnownValue(value) {
 }
 
 module.exports = Object.freeze({
+  CHANNEL,
   ACTOR,
   SUBJECT,
   VERB,
   VALUE,
   createMessage,
+  isKnownChannel,
   isKnownActor,
   isKnownVerb,
   isKnownSubject,
