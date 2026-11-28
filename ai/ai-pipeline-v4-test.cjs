@@ -179,6 +179,7 @@ test("standing 3D function deliberately takes ownership when used", () => {
 });
 
 test("active project uses stable ID in governance instructions", () => {
+
   const pipeline = loadPipeline();
   const connected = connectReadyForIntroduction(pipeline);
   const result = pipeline.setActiveProject({
@@ -188,6 +189,87 @@ test("active project uses stable ID in governance instructions", () => {
   assert.equal(result.ok, true);
   assert.equal(result.activeProject.id, "project-123");
   assert.match(result.governanceInstructions, /ACTIVE_PROJECT=project-123/);
+});
+
+test("approved Project Proposal grants live project authority without ownership", () => {
+  const pipeline = loadPipeline();
+  const connected = connectReadyForIntroduction(pipeline);
+
+  const draft = {
+    ...createBlankProposal({
+      project: {
+        id: "house-001",
+        name: "Red Roof House"
+      },
+      location: "projects/house-001"
+    }),
+    requiredCapabilities: ["use_3d_modeler"]
+  };
+
+  const proposal = approveProposal(draft);
+
+  const result = pipeline.applyProjectProposalAuthority({
+    sessionId: connected.sessionId,
+    proposal
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.project.id, "house-001");
+  assert.equal(result.governance.activeProject.id, "house-001");
+
+  const modeler = result.governance.functions.find(
+    (item) => item.function === "use_3d_modeler"
+  );
+
+  assert.equal(modeler.hasCurrentAuthority, true);
+  assert.equal(modeler.currentProject.id, "house-001");
+  assert.equal(modeler.ownership, "SURRENDERED");
+
+  assert.match(
+    result.governanceInstructions,
+    /ACTIVE_PROJECT=house-001/
+  );
+
+  assert.match(
+    result.governanceInstructions,
+    /use_3d_modeler.*AUTHORITY=YES.*SCOPE=PROJECT:house-001.*OWNERSHIP=SURRENDERED/
+  );
+});
+
+test("unapproved Project Proposal cannot change live project authority", () => {
+  const pipeline = loadPipeline();
+  const connected = connectReadyForIntroduction(pipeline);
+
+  const proposal = {
+    ...createBlankProposal({
+      project: {
+        id: "house-002",
+        name: "Unapproved House"
+      },
+      location: "projects/house-002"
+    }),
+    requiredCapabilities: ["use_3d_modeler"]
+  };
+
+  const result = pipeline.applyProjectProposalAuthority({
+    sessionId: connected.sessionId,
+    proposal
+  });
+
+  assert.equal(result.ok, false);
+  assert.match(result.error, /must be approved/);
+
+  const session = pipeline.getSession(connected.sessionId);
+
+  assert.equal(session.governance.activeProject, null);
+
+  const modeler = session.governance.functions.find(
+    (item) => item.function === "use_3d_modeler"
+  );
+
+  assert.equal(modeler.hasCurrentAuthority, false);
+  assert.equal(modeler.currentProject, null);
+  assert.equal(modeler.ownership, "SURRENDERED");
 });
 
 test("provider-turn failure returns introduction session to introduction readiness", () => {
