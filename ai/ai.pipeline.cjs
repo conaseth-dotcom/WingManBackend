@@ -829,6 +829,35 @@ function setActiveProject({ sessionId, project } = {}) {
   };
 }
 
+function applyProjectProposalAuthority({ sessionId, proposal } = {}) {
+  const lookup = getRequiredSession(sessionId);
+  if (!lookup.ok) return lookup;
+
+  try {
+    const result = applyApprovedProposalAuthority({
+      runtime: lookup.session.governance,
+      proposal,
+    });
+
+    return {
+      ok: true,
+      sessionId: lookup.sessionId,
+      state: lookup.session.state,
+      project: clone(result.project),
+      capabilities: clone(result.capabilities),
+      governance: governanceSnapshot(lookup.session),
+      governanceInstructions: buildOperationalSystemMessage(lookup.session),
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      sessionId: lookup.sessionId,
+      state: lookup.session.state,
+      error: err.message,
+    };
+  }
+}
+
 function disconnect({ sessionId } = {}) {
   const lookup = getRequiredSession(sessionId);
   if (!lookup.ok) return lookup;
@@ -875,6 +904,7 @@ module.exports = Object.freeze({
   completeChat,
   failPendingTurn,
   setActiveProject,
+  applyProjectProposalAuthority,
   disconnect,
   getSession
 });
