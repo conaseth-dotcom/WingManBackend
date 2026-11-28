@@ -95,6 +95,14 @@ const AI_STANDING_FUNCTIONS = Object.freeze({
     scopeType: SCOPE_TYPE.STANDING_PARTICIPANT,
   }),
 
+  use_3d_modeler: defineFunction({
+    id: "use_3d_modeler",
+    description: "Use WingMan's available 3D modeling capabilities to create and modify project-scoped 3D content.",
+    currentState: FUNCTION_STATE.AVAILABLE,
+    hasCurrentAuthority: false,
+    scopeType: SCOPE_TYPE.PROJECT,
+  }),
+    
   read_partition: defineFunction({
     id: "read_partition",
     description: "Discover and read visible Partition resources. Explicit user visibility restrictions still apply.",

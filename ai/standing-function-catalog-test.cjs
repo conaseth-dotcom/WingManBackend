@@ -29,8 +29,17 @@ function applyTemporaryUserOverride(name, hasCurrentAuthority) {
   };
 }
 
-test("production catalog: expected standing function set is loaded", () => {
-  assert.equal(listAIFunctions().length, 19);
+test("production catalog: expected function set is loaded", () => {
+  assert.equal(listAIFunctions().length, 20);
+});
+
+test("3D modeler is available but requires project authority", () => {
+  const fn = getAIFunction("use_3d_modeler");
+
+  assert.equal(fn.currentState, FUNCTION_STATE.AVAILABLE);
+  assert.equal(fn.hasCurrentAuthority, false);
+  assert.equal(fn.scopeType, SCOPE_TYPE.PROJECT);
+  assert.equal(mayTakeOwnership("use_3d_modeler"), false);
 });
 
 test("catalog: core embodied participant functions begin available and authorized", () => {

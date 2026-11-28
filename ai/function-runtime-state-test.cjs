@@ -101,6 +101,53 @@ test("release ownership deliberately returns function to SURRENDERED and logs it
 // These transition tests still verify project switching at the runtime layer by
 // exercising active-project identity itself; project-scoped function records
 // will be tested as soon as project functions are added to the catalog.
+test("project-scoped 3D modeler becomes actionable only after project authority and ownership", () => {
+  const runtime = createFunctionRuntimeState();
+
+  // Available tool, but no project authority yet.
+  let decision = runtime.evaluate("use_3d_modeler");
+  assert.equal(decision.actionable, false);
+  assert.equal(decision.failedCondition, FAILED_CONDITION.NO_CURRENT_AUTHORITY);
+  assert.equal(
+    decision.nextAction,
+    NEXT_ACTION.CHECK_PROJECT_PROPOSAL_THEN_CONSULT_USER
+  );
+
+  // Establish the active project and bind the modeler to it.
+  runtime.setActiveProject(PROJECT_A);
+  runtime.setProjectScope("use_3d_modeler", PROJECT_A);
+
+  // Project scope alone does not grant authority.
+  decision = runtime.evaluate("use_3d_modeler");
+  assert.equal(decision.actionable, false);
+  assert.equal(decision.failedCondition, FAILED_CONDITION.NO_CURRENT_AUTHORITY);
+
+  // Approved project authority still does not silently grant ownership.
+  runtime.setCurrentAuthority("use_3d_modeler", true, {
+    source: "PROJECT_PROPOSAL",
+    reason: "USER_APPROVED",
+  });
+
+  const authorized = runtime.getFunctionState("use_3d_modeler");
+  assert.equal(authorized.hasCurrentAuthority, true);
+  assert.equal(authorized.currentProject.id, PROJECT_A.id);
+  assert.equal(authorized.ownership, OWNERSHIP.SURRENDERED);
+
+  decision = runtime.evaluate("use_3d_modeler");
+  assert.equal(decision.actionable, false);
+  assert.equal(decision.failedCondition, FAILED_CONDITION.NOT_OWNED);
+  assert.equal(decision.nextAction, NEXT_ACTION.TAKE_OWNERSHIP);
+
+  // The AI deliberately takes ownership when it actually needs the modeler.
+  const claimed = runtime.claimOwnership("use_3d_modeler");
+  assert.equal(claimed.changed, true);
+  assert.equal(
+    runtime.getFunctionState("use_3d_modeler").ownership,
+    OWNERSHIP.OWNED
+  );
+  assert.equal(runtime.evaluate("use_3d_modeler").actionable, true);
+});
+
 test("active project can switch by stable ID without changing standing-function scope", () => {
   const runtime = createFunctionRuntimeState({ activeProject: PROJECT_A });
   assert.equal(runtime.getActiveProject().id, PROJECT_A.id);
