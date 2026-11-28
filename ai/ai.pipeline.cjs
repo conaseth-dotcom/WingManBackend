@@ -16,7 +16,7 @@ const { randomUUID } = require('crypto');
 const ActivePartitionGateway = require('../partition/api/active-partition.gateway.cjs');
 const { createFunctionRuntimeState } = require('./governance/function.runtime-state.cjs');
 const { buildGovernanceInstructions } = require('./governance/governance.instructions.cjs');
-
+const { applyApprovedProposalAuthority } = require('./governance/project.authority.cjs');
 const SPATIAL_ACTION = 'spatial_action';
 const SPATIAL_ACTIONS = Object.freeze({
   ENTER_3D: 'enter_3d',
