@@ -4,7 +4,10 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const Module = require("node:module");
 const path = require("node:path");
-
+const {
+  createBlankProposal,
+  approveProposal,
+} = require("./governance/project.proposal.cjs");
 const ENGINE_PATH = path.resolve(__dirname, "ai.engine.cjs");
 const PIPELINE_PATH = path.resolve(__dirname, "ai.pipeline.cjs");
 
@@ -160,6 +163,46 @@ test("engine forwards active project by stable ID", () => {
   assert.equal(changed.activeProject.id, "project-456");
   const status = engine.status({ sessionId: connected.sessionId });
   assert.equal(status.activeProject.id, "project-456");
+});
+
+test("engine forwards approved Project Proposal authority", () => {
+  const engine = loadEngine();
+  const connected = connect(engine);
+
+  const draft = {
+    ...createBlankProposal({
+      project: {
+        id: "house-001",
+        name: "Red Roof House"
+      },
+      location: "projects/house-001"
+    }),
+    requiredCapabilities: ["use_3d_modeler"]
+  };
+
+  const proposal = approveProposal(draft);
+
+  const result = engine.applyProjectProposalAuthority({
+    sessionId: connected.sessionId,
+    proposal
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.project.id, "house-001");
+
+  const modeler = result.governance.functions.find(
+    (item) => item.function === "use_3d_modeler"
+  );
+
+  assert.equal(modeler.hasCurrentAuthority, true);
+  assert.equal(modeler.currentProject.id, "house-001");
+  assert.equal(modeler.ownership, "SURRENDERED");
+
+  const status = engine.status({
+    sessionId: connected.sessionId
+  });
+
+  assert.equal(status.activeProject.id, "house-001");
 });
 
 test("engine validates session ID", () => {
