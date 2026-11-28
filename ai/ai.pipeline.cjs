@@ -16,6 +16,7 @@ const { randomUUID } = require('crypto');
 const ActivePartitionGateway = require('../partition/api/active-partition.gateway.cjs');
 const { createFunctionRuntimeState } = require('./governance/function.runtime-state.cjs');
 const { buildGovernanceInstructions } = require('./governance/governance.instructions.cjs');
+const { buildAICommunicationInstructions } = require('./governance/communication.protocol.cjs');
 const { applyApprovedProposalAuthority } = require('./governance/project.authority.cjs');
 const SPATIAL_ACTION = 'spatial_action';
 const SPATIAL_ACTIONS = Object.freeze({
@@ -193,9 +194,13 @@ function governanceSnapshot(session) {
 }
 
 function buildOperationalSystemMessage(session) {
-  return buildGovernanceInstructions(session.governance, {
-    heading: 'WINGMAN OPERATING PRINCIPLES'
-  });
+  return [
+    buildGovernanceInstructions(session.governance, {
+      heading: 'WINGMAN OPERATING PRINCIPLES'
+    }),
+    '',
+    buildAICommunicationInstructions()
+  ].join('\n');
 }
 
 function buildConversationMessages(session, userMessage) {
