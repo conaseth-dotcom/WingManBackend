@@ -94,6 +94,34 @@ router.post('/project/active', (req, res) => {
   }
 });
 
+router.post('/project/proposal/authority', (req, res) => {
+  console.log(
+    '[WM-PROJECT] POST /api/ai/project/proposal/authority'
+  );
+
+  try {
+    const { sessionId, proposal } = req.body || {};
+
+    return sendResult(
+      res,
+      AIEngine.applyProjectProposalAuthority({
+        sessionId,
+        proposal
+      })
+    );
+  } catch (err) {
+    console.error(
+      '[WM-PROJECT] Project Proposal authority application failed:',
+      err
+    );
+
+    return res.status(500).json({
+      ok: false,
+      error: err.message
+    });
+  }
+});
+
 router.post('/spatial/begin', (req, res) => {
   console.log('[WM-SPATIAL] POST /api/ai/spatial/begin');
   try {
