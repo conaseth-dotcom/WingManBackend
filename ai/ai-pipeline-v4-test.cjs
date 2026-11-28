@@ -112,8 +112,11 @@ test("introduction receives current governance instructions", () => {
   assert.equal(begun.ok, true);
   const system = begun.operation.messages[0].content;
   assert.match(system, /WINGMAN OPERATING PRINCIPLES/);
-  assert.match(system, /enter_3d_environment \| STATE=AVAILABLE \| AUTHORITY=YES/);
   assert.match(system, /Introduce yourself naturally and briefly/);
+  assert.match(system, /WINGMAN COMMUNICATION PROTOCOL/);
+  assert.match(system, /USER channel/);
+  assert.match(system, /WINGMAN channel/);
+  assert.match(system, /enter_3d_environment \| STATE=AVAILABLE \| AUTHORITY=YES/);
 });
 
 test("successful introduction makes session ready", () => {
