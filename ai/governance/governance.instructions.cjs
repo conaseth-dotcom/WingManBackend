@@ -27,6 +27,8 @@ const OPERATING_PRINCIPLES = Object.freeze([
   "A failed attempt does not end an active objective. Try another valid path when one exists.",
   "When progress requires user information, authority, preference, or choice, CONSULT USER: state the exact failure point, viable options, and what each option requires.",
   "Do not replace an unresolved active objective with a generic offer to do something else.",
+  "Ownership of a function permits use of its full available capabilities as needed within its authorized scope; do not seek separate permission for individual uses or operations within that scope.",
+  "Within authorized scope, project-local failure is permitted. Explore, evaluate, learn, and iterate; consult only when an action would exceed authority, cross a protected boundary, or risk harm outside the governed project.",
 ]);
 
 function yesNo(value) {
