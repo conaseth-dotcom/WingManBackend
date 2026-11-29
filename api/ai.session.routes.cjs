@@ -193,7 +193,7 @@ router.post('/introduction/complete', (req, res) => {
 router.post('/chat/begin', async (req, res) => {
   console.log('[WM-CHAT] POST /api/ai/chat/begin');
   try {
-    const { sessionId, message, availableActions = [] } = req.body || {};
+    const { sessionId, channel = "USER", message, availableActions = [] } = req.body || {};
     const sessionStatus = AIEngine.status({ sessionId });
     if (!sessionStatus || sessionStatus.ok !== true) {
       return sendResult(res, sessionStatus);
@@ -224,7 +224,7 @@ router.post('/chat/begin', async (req, res) => {
 
     return sendResult(
       res,
-      AIEngine.beginChat({ sessionId, message, availableActions })
+      AIEngine.beginChat({ sessionId, channel, message, availableActions })
     );
   } catch (err) {
     console.error('[WM-CHAT] Chat preparation failed:', err);
@@ -235,10 +235,10 @@ router.post('/chat/begin', async (req, res) => {
 router.post('/chat/complete', (req, res) => {
   console.log('[WM-CHAT] POST /api/ai/chat/complete');
   try {
-    const { sessionId, turnId, reply, actionChoice = null } = req.body || {};
+    const { sessionId, turnId, channel, reply, actionChoice = null } = req.body || {};
     return sendResult(
       res,
-      AIEngine.completeChat({ sessionId, turnId, reply, actionChoice })
+      AIEngine.completeChat({ sessionId, turnId, channel, reply, actionChoice })
     );
   } catch (err) {
     console.error('[WM-CHAT] Chat completion failed:', err);

@@ -472,11 +472,18 @@ function completeIntroduction({ sessionId, turnId, reply } = {}) {
   };
 }
 
-function beginChat({ sessionId, message, availableActions = [] } = {}) {
+function beginChat({ sessionId, channel = "USER", message, availableActions = [] } = {}) {
   const lookup = getRequiredSession(sessionId);
   if (!lookup.ok) return lookup;
   const { session, sessionId: normalizedSessionId } = lookup;
+  const normalizedChannel = typeof channel === 'string'
+    ? channel.trim().toUpperCase()
+    : '';
   const userMessage = typeof message === 'string' ? message.trim() : '';
+
+  if (normalizedChannel !== 'USER' && normalizedChannel !== 'WINGMAN') {
+    return { ok: false, error: `Unknown AI communication channel: ${channel}` };
+  }
 
   if (!userMessage) {
     return { ok: false, error: 'A non-empty user message is required.' };
@@ -521,6 +528,7 @@ function beginChat({ sessionId, message, availableActions = [] } = {}) {
   const operation = {
     type: 'chat_turn',
     turnId,
+    channel: normalizedChannel,
     sessionId: normalizedSessionId,
     provider: session.provider,
     model: session.model,
@@ -532,6 +540,7 @@ function beginChat({ sessionId, message, availableActions = [] } = {}) {
   session.pendingTurn = {
     id: turnId,
     type: 'chat_turn',
+    channel: normalizedChannel,
     userMessage,
     createdAt: startedAt,
     operation
@@ -541,17 +550,21 @@ function beginChat({ sessionId, message, availableActions = [] } = {}) {
   return {
     ok: true,
     sessionId: normalizedSessionId,
+    channel: normalizedChannel,
     state: session.state,
     operation: clone(operation)
   };
 }
 
-function completeChat({ sessionId, turnId, reply, actionChoice = null } = {}) {
+function completeChat({ sessionId, turnId, channel = null, reply, actionChoice = null } = {}) {
   const lookup = getRequiredSession(sessionId);
   if (!lookup.ok) return lookup;
   const { session, sessionId: normalizedSessionId } = lookup;
   const pending = session.pendingTurn;
   const normalizedTurnId = typeof turnId === 'string' ? turnId.trim() : '';
+  const normalizedChannel = typeof channel === 'string'
+    ? channel.trim().toUpperCase()
+    : '';
   const fullReply = typeof reply === 'string' ? reply.trim() : '';
 
   if (!pending || pending.type !== 'chat_turn') {
@@ -587,6 +600,15 @@ function completeChat({ sessionId, turnId, reply, actionChoice = null } = {}) {
     };
   }
 
+  if (!normalizedChannel || normalizedChannel !== pending.channel) {
+    return {
+      ok: false,
+      sessionId: normalizedSessionId,
+      state: session.state,
+      error: 'The provider response channel does not match the pending chat turn.'
+    };
+  }
+
   if (!fullReply && !normalizedActionChoice) {
     return {
       ok: false,
@@ -598,9 +620,19 @@ function completeChat({ sessionId, turnId, reply, actionChoice = null } = {}) {
 
   const completedAt = Date.now();
   const latencyMs = completedAt - pending.createdAt;
-  session.log.push({ role: 'user', content: pending.userMessage, ts: pending.createdAt });
+  session.log.push({
+    channel: pending.channel,
+    role: 'user',
+    content: pending.userMessage,
+    ts: pending.createdAt
+  });
   if (fullReply) {
-    session.log.push({ role: 'assistant', content: fullReply, ts: completedAt });
+    session.log.push({
+      channel: pending.channel,
+      role: 'assistant',
+      content: fullReply,
+      ts: completedAt
+    });
   }
   session.pendingTurn = null;
   session.state = 'ready';
@@ -608,6 +640,7 @@ function completeChat({ sessionId, turnId, reply, actionChoice = null } = {}) {
   return {
     ok: true,
     sessionId: normalizedSessionId,
+    channel: pending.channel,
     provider: session.provider,
     state: session.state,
     fullReply,

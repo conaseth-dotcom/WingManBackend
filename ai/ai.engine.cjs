@@ -128,7 +128,7 @@ function completeIntroduction({ sessionId, turnId, reply } = {}) {
   });
 }
 
-function beginChat({ sessionId, message, availableActions = [] } = {}) {
+function beginChat({ sessionId, channel = "USER", message, availableActions = [] } = {}) {
   return run('beginChat', () => {
     const validated = requireSessionId(sessionId);
     if (!validated.ok) return validated;
@@ -139,6 +139,7 @@ function beginChat({ sessionId, message, availableActions = [] } = {}) {
 
     return AIPipeline.beginChat({
       sessionId: validated.sessionId,
+      channel,
       message: message.trim(),
       availableActions
     });
@@ -148,6 +149,7 @@ function beginChat({ sessionId, message, availableActions = [] } = {}) {
 function completeChat({
   sessionId,
   turnId,
+  channel,
   reply,
   actionChoice = null
 } = {}) {
@@ -158,6 +160,7 @@ function completeChat({
     return AIPipeline.completeChat({
       sessionId: validated.sessionId,
       turnId,
+      channel,
       reply,
       actionChoice
     });
