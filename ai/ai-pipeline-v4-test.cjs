@@ -144,6 +144,9 @@ test("chat receives current governance state on every turn", () => {
   assert.equal(chat.ok, true);
   const system = chat.operation.messages[0].content;
   assert.match(system, /CURRENT WINGMAN GOVERNANCE STATE/);
+  assert.match(system, /WINGMAN COMMUNICATION PROTOCOL/);
+  assert.match(system, /USER channel/);
+  assert.match(system, /WINGMAN channel/);
   assert.match(system, /edit_history \| STATE=DISALLOWED \| AUTHORITY=NO/);
 });
 
