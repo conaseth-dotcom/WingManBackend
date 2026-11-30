@@ -486,17 +486,24 @@ function beginChat({ sessionId, channel = "USER", message, availableActions = []
   }
 
   if (!userMessage) {
-    return { ok: false, error: 'A non-empty user message is required.' };
+    return { ok: false, error: 'A non-empty message is required.' };
   }
 
-  if (session.state !== 'ready') {
+  const channelStateAllowed = normalizedChannel === 'USER'
+    ? session.state === 'ready'
+    : session.state === 'ready_for_introduction' || session.state === 'ready';
+
+  if (!channelStateAllowed) {
     return {
       ok: false,
       sessionId: normalizedSessionId,
+      channel: normalizedChannel,
       state: session.state,
-      error: session.state === 'ready_for_introduction'
+      error: normalizedChannel === 'USER' && session.state === 'ready_for_introduction'
         ? 'The AI is admitted but has not completed its introduction.'
-        : 'The AI session is not ready for chat.'
+        : normalizedChannel === 'WINGMAN'
+          ? 'The AI session is not ready for direct WingMan communication.'
+          : 'The AI session is not ready for chat.'
     };
   }
 
@@ -541,6 +548,7 @@ function beginChat({ sessionId, channel = "USER", message, availableActions = []
     id: turnId,
     type: 'chat_turn',
     channel: normalizedChannel,
+    returnState: session.state,
     userMessage,
     createdAt: startedAt,
     operation
@@ -634,8 +642,11 @@ function completeChat({ sessionId, turnId, channel = null, reply, actionChoice =
       ts: completedAt
     });
   }
+  const returnState = pending.returnState === 'ready_for_introduction'
+    ? 'ready_for_introduction'
+    : 'ready';
   session.pendingTurn = null;
-  session.state = 'ready';
+  session.state = returnState;
 
   return {
     ok: true,
