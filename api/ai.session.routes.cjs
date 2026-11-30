@@ -246,6 +246,39 @@ router.post('/chat/complete', (req, res) => {
   }
 });
 
+router.post('/project/action/continue', (req, res) => {
+  console.log('[WM-PROJECT] POST /api/ai/project/action/continue');
+
+  try {
+    const {
+      sessionId,
+      channel,
+      actionChoice,
+      availableActions = []
+    } = req.body || {};
+
+    return sendResult(
+      res,
+      AIEngine.selectProjectActionContinuation({
+        sessionId,
+        channel,
+        actionChoice,
+        availableActions
+      })
+    );
+  } catch (err) {
+    console.error(
+      '[WM-PROJECT] Project action continuation failed:',
+      err
+    );
+
+    return res.status(500).json({
+      ok: false,
+      error: err.message
+    });
+  }
+});
+
 router.post('/project/action/result', (req, res) => {
   console.log('[WM-PROJECT] POST /api/ai/project/action/result');
 

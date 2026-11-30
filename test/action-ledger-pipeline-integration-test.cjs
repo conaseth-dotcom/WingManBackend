@@ -587,3 +587,197 @@ test(
     }
   }
 );
+
+test(
+  "failed action can be followed by a different offered continuation action",
+  () => {
+    const connected = connectTestSession();
+    const sessionId = connected.sessionId;
+
+    try {
+      completeTestIntroduction(sessionId);
+
+      const availableActions = [
+        {
+          name: "workspace_mkdir",
+          description: "Create a directory.",
+          parameters: {
+            path: "string"
+          }
+        },
+        {
+          name: "workspace_create",
+          description: "Create a file.",
+          parameters: {
+            path: "string",
+            content: "string"
+          }
+        }
+      ];
+
+      /* --------------------------------------------------------
+         First action: mkdir
+      -------------------------------------------------------- */
+
+      const begun = AIPipeline.beginChat({
+        sessionId,
+        channel: "USER",
+        message:
+          "Create user/relationship/User_Preferences.json.",
+        availableActions
+      });
+
+      assert.equal(begun.ok, true);
+
+      const firstCompleted = AIPipeline.completeChat({
+        sessionId,
+        turnId: begun.operation.turnId,
+        channel: "USER",
+        reply:
+          "I will prepare the relationship directory.",
+        actionChoice: {
+          name: "workspace_mkdir",
+          parameters: {
+            path: "user/relationship"
+          }
+        }
+      });
+
+      assert.equal(firstCompleted.ok, true);
+      assert.ok(firstCompleted.actionChoice?.actionId);
+
+      const firstActionId =
+        firstCompleted.actionChoice.actionId;
+
+      const firstReported =
+        AIPipeline.reportProjectActionResult({
+          sessionId,
+          actionId: firstActionId,
+          result: {
+            ok: false,
+            capability: "PARTITION_WORKSPACE",
+            operation: "mkdir",
+            code: "WORKSPACE_MKDIR_FAILED",
+            error:
+              "workspace.mkdir will not replace an existing path."
+          }
+        });
+
+      assert.equal(firstReported.ok, true);
+      assert.equal(
+        firstReported.action.status,
+        "FAILED"
+      );
+
+      /* --------------------------------------------------------
+         Continuation action: create file
+      -------------------------------------------------------- */
+
+      const continuation =
+        AIPipeline.selectProjectActionContinuation({
+          sessionId,
+          channel: "USER",
+          availableActions,
+          actionChoice: {
+            name: "workspace_create",
+            parameters: {
+              path:
+                "user/relationship/User_Preferences.json",
+              content: "{}"
+            }
+          }
+        });
+
+      assert.equal(continuation.ok, true);
+      assert.ok(continuation.actionChoice?.actionId);
+
+      assert.equal(
+        continuation.actionChoice.name,
+        "workspace_create"
+      );
+
+      assert.equal(
+        continuation.actionChoice.parameters.path,
+        "user/relationship/User_Preferences.json"
+      );
+
+      const secondActionId =
+        continuation.actionChoice.actionId;
+
+      assert.notEqual(
+        secondActionId,
+        firstActionId,
+        "Each governed action attempt must receive its own actionId."
+      );
+
+      /* --------------------------------------------------------
+         Inspect authoritative ledger state
+      -------------------------------------------------------- */
+
+      const session = AIPipeline.getSession(sessionId);
+
+      assert.equal(
+        session.activity.recentActions.length,
+        2
+      );
+
+      const firstAction =
+        session.activity.recentActions[0];
+
+      const secondAction =
+        session.activity.recentActions[1];
+
+      assert.equal(
+        firstAction.actionId,
+        firstActionId
+      );
+
+      assert.equal(
+        firstAction.name,
+        "workspace_mkdir"
+      );
+
+      assert.equal(
+        firstAction.status,
+        "FAILED"
+      );
+
+      assert.equal(
+        firstAction.result.code,
+        "WORKSPACE_MKDIR_FAILED"
+      );
+
+      assert.equal(
+        secondAction.actionId,
+        secondActionId
+      );
+
+      assert.equal(
+        secondAction.name,
+        "workspace_create"
+      );
+
+      assert.equal(
+        secondAction.status,
+        "SELECTED"
+      );
+
+      assert.equal(
+        secondAction.parameters.path,
+        "user/relationship/User_Preferences.json"
+      );
+
+      assert.equal(
+        session.activity.unresolvedActions.length,
+        1
+      );
+
+      assert.equal(
+        session.activity.unresolvedActions[0].actionId,
+        secondActionId
+      );
+    } finally {
+      disconnectTestSession(sessionId);
+    }
+  }
+);
