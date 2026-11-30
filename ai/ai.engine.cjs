@@ -167,6 +167,25 @@ function completeChat({
   });
 }
 
+function selectProjectActionContinuation({
+  sessionId,
+  channel,
+  actionChoice,
+  availableActions = []
+} = {}) {
+  return run('selectProjectActionContinuation', () => {
+    const validated = requireSessionId(sessionId);
+    if (!validated.ok) return validated;
+
+    return AIPipeline.selectProjectActionContinuation({
+      sessionId: validated.sessionId,
+      channel,
+      actionChoice,
+      availableActions
+    });
+  });
+}
+
 function reportProjectActionResult({
   sessionId,
   actionId,
