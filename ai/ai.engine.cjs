@@ -284,6 +284,7 @@ module.exports = Object.freeze({
   completeIntroduction,
   beginChat,
   completeChat,
+  reportProjectActionResult,
   failPendingTurn,
   setActiveProject,
   applyProjectProposalAuthority,
