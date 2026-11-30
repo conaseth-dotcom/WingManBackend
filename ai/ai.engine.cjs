@@ -167,6 +167,23 @@ function completeChat({
   });
 }
 
+function reportProjectActionResult({
+  sessionId,
+  actionId,
+  result
+} = {}) {
+  return run('reportProjectActionResult', () => {
+    const validated = requireSessionId(sessionId);
+    if (!validated.ok) return validated;
+
+    return AIPipeline.reportProjectActionResult({
+      sessionId: validated.sessionId,
+      actionId,
+      result
+    });
+  });
+}
+
 function failPendingTurn({ sessionId, turnId, error } = {}) {
   return run('failPendingTurn', () => {
     const validated = requireSessionId(sessionId);

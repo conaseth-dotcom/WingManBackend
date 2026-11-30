@@ -1,4 +1,4 @@
-/* ========================================================================
+﻿/* ========================================================================
    WingMan Backend File
    Alias: @backend-ai/ai.pipeline.cjs
    Role: Authoritative, transport-neutral backend AI session pipeline.
@@ -700,6 +700,59 @@ function completeChat({ sessionId, turnId, channel = null, reply, actionChoice =
   };
 }
 
+function reportProjectActionResult({ sessionId, actionId, result } = {}) {
+  const lookup = getRequiredSession(sessionId);
+  if (!lookup.ok) return lookup;
+  const { session, sessionId: normalizedSessionId } = lookup;
+  const normalizedActionId = typeof actionId === 'string'
+    ? actionId.trim()
+    : '';
+
+  if (!normalizedActionId) {
+    return {
+      ok: false,
+      sessionId: normalizedSessionId,
+      state: session.state,
+      error: 'A valid governed actionId is required.'
+    };
+  }
+
+  if (!isPlainObject(result)) {
+    return {
+      ok: false,
+      sessionId: normalizedSessionId,
+      state: session.state,
+      actionId: normalizedActionId,
+      error: 'A structured project action execution result is required.'
+    };
+  }
+
+  try {
+    session.actionLedger.recordExecutionResult({
+      actionId: normalizedActionId,
+      result
+    });
+
+    const action = session.actionLedger.getAction(
+      normalizedActionId
+    );
+
+    return {
+      ok: true,
+      sessionId: normalizedSessionId,
+      state: session.state,
+      action: clone(action)
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      sessionId: normalizedSessionId,
+      state: session.state,
+      actionId: normalizedActionId,
+      error: err.message
+    };
+  }
+}
 function requiredSpatialFunction(action) {
   switch (action) {
     case SPATIAL_ACTIONS.ENTER_3D:
@@ -990,6 +1043,7 @@ module.exports = Object.freeze({
   completeIntroduction,
   beginChat,
   completeChat,
+  reportProjectActionResult,
   failPendingTurn,
   setActiveProject,
   applyProjectProposalAuthority,
