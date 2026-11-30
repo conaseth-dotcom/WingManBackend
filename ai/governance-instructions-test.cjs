@@ -135,13 +135,31 @@ test("generator rejects a non-runtime object instead of inventing state", () => 
   );
 });
 
-test("full generated instruction includes failure persistence and CONSULT USER guidance", () => {
+test("full generated instruction includes objective persistence and CONSULT USER guidance", () => {
   const runtime = createFunctionRuntimeState();
   const text = buildGovernanceInstructions(runtime);
 
-  assert.match(text, /A failed attempt does not end an active objective/);
+  assert.match(
+    text,
+    /An authorized objective remains active while its success criteria remain unmet/
+  );
+
+  assert.match(
+    text,
+    /Use each action result to inform and pursue the next valid path within current authority, scope, and ownership/
+  );
+
+  assert.match(
+    text,
+    /If further action could materially destabilize the objective or project, preserve the current state and consult the user about the problem and viable paths forward/
+  );
+
   assert.match(text, /CONSULT USER/);
-  assert.match(text, /Do not replace an unresolved active objective with a generic offer/);
+
+  assert.match(
+    text,
+    /Do not replace an unresolved active objective with a generic offer/
+  );
 });
 test("generated governance state exposes Partition read and history append authority", () => {
   const runtime = createFunctionRuntimeState();
