@@ -462,3 +462,89 @@ test(
     }
   }
 );
+
+test(
+  "reported failed execution transitions a selected action to FAILED",
+  () => {
+    const connected = connectTestSession();
+    const sessionId = connected.sessionId;
+
+    try {
+      completeTestIntroduction(sessionId);
+
+      const begun = AIPipeline.beginChat({
+        sessionId,
+        channel: "USER",
+        message: "Create the relationship directory.",
+        availableActions: [
+          {
+            name: "workspace_mkdir",
+            description: "Create a directory.",
+            parameters: {
+              path: "string"
+            }
+          }
+        ]
+      });
+
+      assert.equal(begun.ok, true);
+
+      const completed = AIPipeline.completeChat({
+        sessionId,
+        turnId: begun.operation.turnId,
+        channel: "USER",
+        reply: "I will create the relationship directory.",
+        actionChoice: {
+          name: "workspace_mkdir",
+          parameters: {
+            path: "user/relationship"
+          }
+        }
+      });
+
+      assert.equal(completed.ok, true);
+      assert.ok(completed.actionChoice?.actionId);
+
+      const actionId = completed.actionChoice.actionId;
+
+      const beforeResult = AIPipeline.getSession(sessionId);
+
+      assert.equal(
+        beforeResult.activity.recentActions[0].status,
+        "SELECTED"
+      );
+
+      assert.equal(
+        beforeResult.activity.unresolvedActions.length,
+        1
+      );
+
+      const reported =
+        AIPipeline.reportProjectActionResult({
+          sessionId,
+          actionId,
+          result: {
+            ok: false,
+            capability: "PARTITION_WORKSPACE",
+            operation: "mkdir",
+            code: "WORKSPACE_MKDIR_FAILED",
+            error:
+              "workspace.mkdir will not replace an existing path."
+          }
+        });
+
+      assert.equal(reported.ok, true);
+      assert.ok(reported.action);
+
+      assert.equal(
+        reported.action.actionId,
+        actionId
+      );
+
+      assert.equal(
+        reported.action.status,
+        "FAILED"
+      );
+
+      assert.equal(
+        reported.action
