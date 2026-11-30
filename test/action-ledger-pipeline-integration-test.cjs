@@ -464,7 +464,7 @@ test(
 );
 
 test(
-  "reported failed execution transitions a selected action to FAILED",
+  "reported successful execution transitions a selected action to SUCCEEDED",
   () => {
     const connected = connectTestSession();
     const sessionId = connected.sessionId;
@@ -475,13 +475,14 @@ test(
       const begun = AIPipeline.beginChat({
         sessionId,
         channel: "USER",
-        message: "Create the relationship directory.",
+        message: "Create the preferences file.",
         availableActions: [
           {
-            name: "workspace_mkdir",
-            description: "Create a directory.",
+            name: "workspace_create",
+            description: "Create a file.",
             parameters: {
-              path: "string"
+              path: "string",
+              content: "string"
             }
           }
         ]
@@ -493,11 +494,12 @@ test(
         sessionId,
         turnId: begun.operation.turnId,
         channel: "USER",
-        reply: "I will create the relationship directory.",
+        reply: "I will create the preferences file.",
         actionChoice: {
-          name: "workspace_mkdir",
+          name: "workspace_create",
           parameters: {
-            path: "user/relationship"
+            path: "user/relationship/User_Preferences.json",
+            content: "{}"
           }
         }
       });
@@ -524,12 +526,11 @@ test(
           sessionId,
           actionId,
           result: {
-            ok: false,
+            ok: true,
             capability: "PARTITION_WORKSPACE",
-            operation: "mkdir",
-            code: "WORKSPACE_MKDIR_FAILED",
-            error:
-              "workspace.mkdir will not replace an existing path."
+            operation: "create",
+            path: "user/relationship/User_Preferences.json",
+            byteLength: 2
           }
         });
 
@@ -543,8 +544,37 @@ test(
 
       assert.equal(
         reported.action.status,
-        "FAILED"
+        "SUCCEEDED"
       );
 
       assert.equal(
-        reported.action
+        reported.action.result.ok,
+        true
+      );
+
+      assert.equal(
+        reported.action.result.path,
+        "user/relationship/User_Preferences.json"
+      );
+
+      const afterResult = AIPipeline.getSession(sessionId);
+
+      assert.equal(
+        afterResult.activity.recentActions.length,
+        1
+      );
+
+      assert.equal(
+        afterResult.activity.recentActions[0].status,
+        "SUCCEEDED"
+      );
+
+      assert.equal(
+        afterResult.activity.unresolvedActions.length,
+        0
+      );
+    } finally {
+      disconnectTestSession(sessionId);
+    }
+  }
+);
