@@ -464,7 +464,7 @@ test(
 );
 
 test(
-  "reported successful execution transitions a selected action to SUCCEEDED",
+  "reported failed execution transitions a selected action to FAILED",
   () => {
     const connected = connectTestSession();
     const sessionId = connected.sessionId;
@@ -475,14 +475,13 @@ test(
       const begun = AIPipeline.beginChat({
         sessionId,
         channel: "USER",
-        message: "Create the preferences file.",
+        message: "Create the relationship directory.",
         availableActions: [
           {
-            name: "workspace_create",
-            description: "Create a file.",
+            name: "workspace_mkdir",
+            description: "Create a directory.",
             parameters: {
-              path: "string",
-              content: "string"
+              path: "string"
             }
           }
         ]
@@ -494,12 +493,11 @@ test(
         sessionId,
         turnId: begun.operation.turnId,
         channel: "USER",
-        reply: "I will create the preferences file.",
+        reply: "I will create the relationship directory.",
         actionChoice: {
-          name: "workspace_create",
+          name: "workspace_mkdir",
           parameters: {
-            path: "user/relationship/User_Preferences.json",
-            content: "{}"
+            path: "user/relationship"
           }
         }
       });
@@ -526,11 +524,12 @@ test(
           sessionId,
           actionId,
           result: {
-            ok: true,
+            ok: false,
             capability: "PARTITION_WORKSPACE",
-            operation: "create",
-            path: "user/relationship/User_Preferences.json",
-            byteLength: 2
+            operation: "mkdir",
+            code: "WORKSPACE_MKDIR_FAILED",
+            error:
+              "workspace.mkdir will not replace an existing path."
           }
         });
 
@@ -544,17 +543,22 @@ test(
 
       assert.equal(
         reported.action.status,
-        "SUCCEEDED"
+        "FAILED"
       );
 
       assert.equal(
         reported.action.result.ok,
-        true
+        false
       );
 
       assert.equal(
-        reported.action.result.path,
-        "user/relationship/User_Preferences.json"
+        reported.action.result.code,
+        "WORKSPACE_MKDIR_FAILED"
+      );
+
+      assert.equal(
+        reported.action.result.error,
+        "workspace.mkdir will not replace an existing path."
       );
 
       const afterResult = AIPipeline.getSession(sessionId);
@@ -566,7 +570,12 @@ test(
 
       assert.equal(
         afterResult.activity.recentActions[0].status,
-        "SUCCEEDED"
+        "FAILED"
+      );
+
+      assert.equal(
+        afterResult.activity.recentActions[0].result.code,
+        "WORKSPACE_MKDIR_FAILED"
       );
 
       assert.equal(
