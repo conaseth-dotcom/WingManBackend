@@ -700,6 +700,93 @@ function completeChat({ sessionId, turnId, channel = null, reply, actionChoice =
   };
 }
 
+function selectProjectActionContinuation({
+  sessionId,
+  channel = 'USER',
+  actionChoice,
+  availableActions = []
+} = {}) {
+  const lookup = getRequiredSession(sessionId);
+  if (!lookup.ok) return lookup;
+  const { session, sessionId: normalizedSessionId } = lookup;
+  const normalizedChannel = typeof channel === 'string'
+    ? channel.trim().toUpperCase()
+    : '';
+
+  if (session.state !== 'ready') {
+    return {
+      ok: false,
+      sessionId: normalizedSessionId,
+      state: session.state,
+      error: 'Project action continuation requires a ready AI session.'
+    };
+  }
+
+  if (normalizedChannel !== 'USER' && normalizedChannel !== 'WINGMAN') {
+    return {
+      ok: false,
+      sessionId: normalizedSessionId,
+      state: session.state,
+      error: `Unknown AI communication channel: ${channel}`
+    };
+  }
+
+  let normalizedActionChoice;
+  try {
+    normalizedActionChoice = normalizeOptionalActionChoice(
+      actionChoice,
+      Array.isArray(availableActions) ? availableActions : []
+    );
+  } catch (err) {
+    return {
+      ok: false,
+      sessionId: normalizedSessionId,
+      channel: normalizedChannel,
+      state: session.state,
+      error: err.message
+    };
+  }
+
+  if (!normalizedActionChoice) {
+    return {
+      ok: false,
+      sessionId: normalizedSessionId,
+      channel: normalizedChannel,
+      state: session.state,
+      error: 'A project action continuation choice is required.'
+    };
+  }
+
+  try {
+    const selectionEvent = session.actionLedger.recordSelection({
+      actor: 'AI_PARTICIPANT',
+      name: normalizedActionChoice.name,
+      parameters: normalizedActionChoice.parameters,
+      channel: normalizedChannel,
+      turnId: null
+    });
+
+    return {
+      ok: true,
+      sessionId: normalizedSessionId,
+      channel: normalizedChannel,
+      state: session.state,
+      actionChoice: {
+        actionId: selectionEvent.actionId,
+        name: normalizedActionChoice.name,
+        parameters: clone(normalizedActionChoice.parameters)
+      }
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      sessionId: normalizedSessionId,
+      channel: normalizedChannel,
+      state: session.state,
+      error: `Governed continuation action could not be recorded: ${err.message}`
+    };
+  }
+}
 function reportProjectActionResult({ sessionId, actionId, result } = {}) {
   const lookup = getRequiredSession(sessionId);
   if (!lookup.ok) return lookup;
@@ -1043,6 +1130,7 @@ module.exports = Object.freeze({
   completeIntroduction,
   beginChat,
   completeChat,
+  selectProjectActionContinuation,
   reportProjectActionResult,
   failPendingTurn,
   setActiveProject,
