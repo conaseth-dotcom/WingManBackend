@@ -269,6 +269,10 @@ function status({ sessionId } = {}) {
       activePartition: session.activePartition || null,
       activeProject: session.governance?.activeProject || null,
       governance: session.governance || null,
+      activity: session.activity || {
+        recentActions: [],
+        unresolvedActions: []
+      },
       admission: session.admission || null,
       pendingTurn: session.pendingTurn || null,
       pendingSpatialAction: session.pendingSpatialAction || null,
