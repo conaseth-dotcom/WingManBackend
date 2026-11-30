@@ -18,6 +18,7 @@ const { createFunctionRuntimeState } = require('./governance/function.runtime-st
 const { buildGovernanceInstructions } = require('./governance/governance.instructions.cjs');
 const { buildAICommunicationInstructions } = require('./governance/communication.protocol.cjs');
 const { applyApprovedProposalAuthority } = require('./governance/project.authority.cjs');
+const { createActionLedger } = require('./activity/action.ledger.cjs');
 const SPATIAL_ACTION = 'spatial_action';
 const SPATIAL_ACTIONS = Object.freeze({
   ENTER_3D: 'enter_3d',
@@ -243,6 +244,10 @@ function publicSession(session) {
       ? { ...session.activePartition, operations: [...session.activePartition.operations] }
       : null,
     governance: governanceSnapshot(session),
+    activity: {
+      recentActions: session.actionLedger.getRecentActions(20),
+      unresolvedActions: session.actionLedger.getUnresolvedActions()
+    },
     admission: clone(session.admission),
     pendingTurn: session.pendingTurn
       ? {
@@ -293,6 +298,11 @@ function connect(config = {}) {
     activeProject: context.activeProject
   });
 
+  const actionLedger = createActionLedger({
+    sessionId,
+    projectId: context.activeProject?.id || null
+  });
+
   const session = {
     id: sessionId,
     provider: normalizedProvider,
@@ -300,6 +310,7 @@ function connect(config = {}) {
     params: isPlainObject(params) ? clone(params) : {},
     partitionId: context.partitionId,
     governance,
+    actionLedger,
     activePartition: null,
     pendingTurn: null,
     pendingSpatialAction: null,
@@ -472,7 +483,7 @@ function completeIntroduction({ sessionId, turnId, reply } = {}) {
   };
 }
 
-function beginChat({ sessionId, channel = "USER", message, availableActions = [] } = {}) {
+function beginChat({ sessionId, channel = 'USER', message, availableActions = [] } = {}) {
   const lookup = getRequiredSession(sessionId);
   if (!lookup.ok) return lookup;
   const { session, sessionId: normalizedSessionId } = lookup;
@@ -626,6 +637,34 @@ function completeChat({ sessionId, turnId, channel = null, reply, actionChoice =
     };
   }
 
+  let governedActionChoice = null;
+
+  if (normalizedActionChoice) {
+    try {
+      const selectionEvent = session.actionLedger.recordSelection({
+        actor: 'AI_PARTICIPANT',
+        name: normalizedActionChoice.name,
+        parameters: normalizedActionChoice.parameters,
+        channel: pending.channel,
+        turnId: pending.id
+      });
+
+      governedActionChoice = {
+        actionId: selectionEvent.actionId,
+        name: normalizedActionChoice.name,
+        parameters: clone(normalizedActionChoice.parameters)
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        sessionId: normalizedSessionId,
+        channel: pending.channel,
+        state: session.state,
+        error: `Governed action selection could not be recorded: ${err.message}`
+      };
+    }
+  }
+
   const completedAt = Date.now();
   const latencyMs = completedAt - pending.createdAt;
   session.log.push({
@@ -656,7 +695,7 @@ function completeChat({ sessionId, turnId, channel = null, reply, actionChoice =
     state: session.state,
     fullReply,
     reply: fullReply,
-    actionChoice: normalizedActionChoice,
+    actionChoice: governedActionChoice,
     latencyMs
   };
 }

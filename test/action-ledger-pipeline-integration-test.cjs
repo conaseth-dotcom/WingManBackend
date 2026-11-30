@@ -1,0 +1,348 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+
+const AIPipeline = require("../ai/ai.pipeline.cjs");
+
+/* ============================================================
+   HELPERS
+============================================================ */
+
+function connectTestSession() {
+  const result = AIPipeline.connect({
+    provider: "openai",
+    model: "test-model",
+    localContext: {
+      partitionId: "test-partition-001"
+    }
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.state, "ready_for_introduction");
+  assert.ok(result.sessionId);
+
+  return result;
+}
+
+function completeTestIntroduction(sessionId) {
+  const begun = AIPipeline.beginIntroduction({
+    sessionId,
+    preferredName: "Test User"
+  });
+
+  assert.equal(begun.ok, true);
+  assert.ok(begun.operation?.turnId);
+
+  const completed = AIPipeline.completeIntroduction({
+    sessionId,
+    turnId: begun.operation.turnId,
+    reply: "Hello, Test User."
+  });
+
+  assert.equal(completed.ok, true);
+  assert.equal(completed.state, "ready");
+
+  return completed;
+}
+
+function disconnectTestSession(sessionId) {
+  const result = AIPipeline.disconnect({
+    sessionId
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.state, "disconnected");
+}
+
+/* ============================================================
+   TESTS
+============================================================ */
+
+test(
+  "validated provider action choice is recorded in the session action ledger",
+  () => {
+    const connected = connectTestSession();
+    const sessionId = connected.sessionId;
+
+    try {
+      completeTestIntroduction(sessionId);
+
+      const begun = AIPipeline.beginChat({
+        sessionId,
+        channel: "USER",
+        message:
+          "Create user/relationship/User_Preferences.json.",
+        availableActions: [
+          {
+            name: "workspace_create",
+            description:
+              "Create a new file inside the active project.",
+            parameters: {
+              path: "string",
+              content: "string"
+            }
+          },
+          {
+            name: "workspace_mkdir",
+            description:
+              "Create a new directory inside the active project.",
+            parameters: {
+              path: "string"
+            }
+          }
+        ]
+      });
+
+      assert.equal(begun.ok, true);
+      assert.equal(begun.channel, "USER");
+      assert.ok(begun.operation?.turnId);
+
+      const completed = AIPipeline.completeChat({
+        sessionId,
+        turnId: begun.operation.turnId,
+        channel: "USER",
+        reply:
+          "I will create the requested preferences file.",
+        actionChoice: {
+          name: "workspace_create",
+          parameters: {
+            path:
+              "user/relationship/User_Preferences.json",
+            content: "{}"
+          }
+        }
+      });
+
+      assert.equal(completed.ok, true);
+      assert.equal(completed.channel, "USER");
+
+      assert.ok(
+        completed.actionChoice,
+        "completeChat() should return a governed action choice."
+      );
+
+      assert.equal(
+        completed.actionChoice.name,
+        "workspace_create"
+      );
+
+      assert.equal(
+        completed.actionChoice.parameters.path,
+        "user/relationship/User_Preferences.json"
+      );
+
+      assert.equal(
+        completed.actionChoice.parameters.content,
+        "{}"
+      );
+
+      assert.equal(
+        typeof completed.actionChoice.actionId,
+        "string"
+      );
+
+      assert.ok(
+        completed.actionChoice.actionId.trim(),
+        "The governed action choice should contain an actionId."
+      );
+
+      const session = AIPipeline.getSession(sessionId);
+
+      assert.ok(session);
+      assert.ok(session.activity);
+
+      assert.ok(
+        Array.isArray(session.activity.recentActions)
+      );
+
+      assert.ok(
+        Array.isArray(session.activity.unresolvedActions)
+      );
+
+      assert.equal(
+        session.activity.recentActions.length,
+        1
+      );
+
+      assert.equal(
+        session.activity.unresolvedActions.length,
+        1
+      );
+
+      const recordedAction =
+        session.activity.recentActions[0];
+
+      assert.equal(
+        recordedAction.actionId,
+        completed.actionChoice.actionId
+      );
+
+      assert.equal(
+        recordedAction.name,
+        "workspace_create"
+      );
+
+      assert.equal(
+        recordedAction.actor,
+        "AI_PARTICIPANT"
+      );
+
+      assert.equal(
+        recordedAction.channel,
+        "USER"
+      );
+
+      assert.equal(
+        recordedAction.status,
+        "SELECTED"
+      );
+
+      assert.equal(
+        recordedAction.parameters.path,
+        "user/relationship/User_Preferences.json"
+      );
+
+      assert.equal(
+        recordedAction.parameters.content,
+        "{}"
+      );
+
+      assert.equal(
+        recordedAction.result,
+        null
+      );
+
+      assert.equal(
+        recordedAction.completedAt,
+        null
+      );
+
+      assert.equal(
+        session.activity.unresolvedActions[0].actionId,
+        recordedAction.actionId
+      );
+    } finally {
+      disconnectTestSession(sessionId);
+    }
+  }
+);
+
+test(
+  "chat without an action choice does not create an action-ledger record",
+  () => {
+    const connected = connectTestSession();
+    const sessionId = connected.sessionId;
+
+    try {
+      completeTestIntroduction(sessionId);
+
+      const begun = AIPipeline.beginChat({
+        sessionId,
+        channel: "USER",
+        message: "Hello.",
+        availableActions: [
+          {
+            name: "workspace_create",
+            description: "Create a file.",
+            parameters: {
+              path: "string",
+              content: "string"
+            }
+          }
+        ]
+      });
+
+      assert.equal(begun.ok, true);
+
+      const completed = AIPipeline.completeChat({
+        sessionId,
+        turnId: begun.operation.turnId,
+        channel: "USER",
+        reply: "Hello.",
+        actionChoice: null
+      });
+
+      assert.equal(completed.ok, true);
+      assert.equal(completed.actionChoice, null);
+
+      const session = AIPipeline.getSession(sessionId);
+
+      assert.equal(
+        session.activity.recentActions.length,
+        0
+      );
+
+      assert.equal(
+        session.activity.unresolvedActions.length,
+        0
+      );
+    } finally {
+      disconnectTestSession(sessionId);
+    }
+  }
+);
+
+test(
+  "provider cannot create a ledger entry for an action that was not offered",
+  () => {
+    const connected = connectTestSession();
+    const sessionId = connected.sessionId;
+
+    try {
+      completeTestIntroduction(sessionId);
+
+      const begun = AIPipeline.beginChat({
+        sessionId,
+        channel: "USER",
+        message: "Create something.",
+        availableActions: [
+          {
+            name: "workspace_create",
+            description: "Create a file.",
+            parameters: {
+              path: "string",
+              content: "string"
+            }
+          }
+        ]
+      });
+
+      assert.equal(begun.ok, true);
+
+      const completed = AIPipeline.completeChat({
+        sessionId,
+        turnId: begun.operation.turnId,
+        channel: "USER",
+        reply: "I will create a directory.",
+        actionChoice: {
+          name: "workspace_mkdir",
+          parameters: {
+            path: "user"
+          }
+        }
+      });
+
+      assert.equal(completed.ok, false);
+
+      assert.match(
+        completed.error,
+        /was not offered/i
+      );
+
+      const session = AIPipeline.getSession(sessionId);
+
+      assert.equal(
+        session.activity.recentActions.length,
+        0
+      );
+
+      assert.equal(
+        session.activity.unresolvedActions.length,
+        0
+      );
+    } finally {
+      disconnectTestSession(sessionId);
+    }
+  }
+);
