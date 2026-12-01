@@ -29,13 +29,57 @@ const ACTOR = Object.freeze({
 function defineFunction({
   id,
   description,
+  capabilities = [],
   actor = ACTOR.AI,
   currentState,
   hasCurrentAuthority,
   scopeType,
 }) {
   if (!id) throw new TypeError("Function id is required.");
+    if (!Array.isArray(capabilities)) {
+      throw new TypeError(`Capabilities for ${id} must be an array.`);
+    }
 
+    const normalizedCapabilities = Object.freeze(
+      capabilities.map((capability) => {
+        if (
+          !capability ||
+          typeof capability !== "object" ||
+          Array.isArray(capability)
+        ) {
+          throw new TypeError(
+            `Each capability for ${id} must be an object.`
+          );
+        }
+
+        const capabilityId =
+          typeof capability.id === "string"
+            ? capability.id.trim()
+            : "";
+
+        const capabilityDescription =
+          typeof capability.description === "string"
+            ? capability.description.trim()
+            : "";
+
+        if (!capabilityId) {
+          throw new TypeError(
+            `Each capability for ${id} requires an id.`
+          );
+        }
+
+        if (!capabilityDescription) {
+          throw new TypeError(
+            `Capability ${capabilityId} for ${id} requires a description.`
+          );
+        }
+
+        return Object.freeze({
+          id: capabilityId,
+          description: capabilityDescription
+        });
+      })
+    );
   if (!Object.values(FUNCTION_STATE).includes(currentState)) {
     throw new TypeError(`Invalid currentState for ${id}: ${currentState}`);
   }
@@ -52,9 +96,10 @@ function defineFunction({
     throw new TypeError(`${id} cannot be DISALLOWED with current authority YES.`);
   }
 
-  return Object.freeze({
+   return Object.freeze({
     id,
     description,
+    capabilities: normalizedCapabilities,
     actor,
     currentState,
     hasCurrentAuthority,
