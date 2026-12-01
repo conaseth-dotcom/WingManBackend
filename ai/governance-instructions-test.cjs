@@ -175,3 +175,56 @@ test("generated governance state exposes Partition read and history append autho
     /append_history \| STATE=AVAILABLE \| AUTHORITY=YES \| SCOPE=STANDING_PARTICIPANT \| OWNERSHIP=SURRENDERED/
   );
 });
+
+test(
+  "vision capabilities are discoverable before ownership",
+  () => {
+    const runtime = createFunctionRuntimeState();
+
+    const vision = runtime.getFunctionState("use_vision");
+
+    assert.equal(
+      vision.ownership,
+      "SURRENDERED"
+    );
+
+    assert.ok(
+      Array.isArray(vision.capabilities)
+    );
+
+    assert.ok(
+      vision.capabilities.length > 0
+    );
+
+    assert.ok(
+      vision.capabilities.some(
+        (capability) =>
+          capability.id === "capture_view"
+      )
+    );
+
+    assert.ok(
+      vision.capabilities.some(
+        (capability) =>
+          capability.id === "observe_with_pose"
+      )
+    );
+
+    const text = buildGovernanceInstructions(runtime);
+
+    assert.match(
+      text,
+      /use_vision.*OWNERSHIP=SURRENDERED/
+    );
+
+    assert.match(
+      text,
+      /CAPABILITIES:.*capture_view/
+    );
+
+    assert.match(text, /observe_with_pose/);
+    assert.match(text, /direct_attention/);
+    assert.match(text, /observe_again/);
+    assert.match(text, /use_visual_information/);
+  }
+);
