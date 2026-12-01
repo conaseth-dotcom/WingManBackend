@@ -77,13 +77,31 @@ function functionLine(record) {
     ? `PROJECT:${record.currentProject?.id ?? "UNRESOLVED"}`
     : SCOPE_TYPE.STANDING_PARTICIPANT;
 
-  return [
-    record.function,
-    `STATE=${record.currentState}`,
-    `AUTHORITY=${yesNo(record.hasCurrentAuthority)}`,
-    `SCOPE=${scope}`,
-    `OWNERSHIP=${record.ownership}`,
-  ].join(" | ");
+  const lines = [
+    [
+      record.function,
+      `STATE=${record.currentState}`,
+      `AUTHORITY=${yesNo(record.hasCurrentAuthority)}`,
+      `SCOPE=${scope}`,
+      `OWNERSHIP=${record.ownership}`,
+    ].join(" | ")
+  ];
+
+  if (
+    Array.isArray(record.capabilities) &&
+    record.capabilities.length > 0
+  ) {
+    lines.push(
+      `CAPABILITIES: ${record.capabilities
+        .map(
+          (capability) =>
+            `${capability.id}: ${capability.description}`
+        )
+        .join(" | ")}`
+    );
+  }
+
+  return lines.join("\n");
 }
 
 function buildCurrentStateBlock(runtime) {

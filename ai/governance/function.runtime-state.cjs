@@ -122,18 +122,29 @@ function createFunctionRuntimeState(options = {}) {
     return previous;
   }
 
-  function getFunctionState(functionId) {
-    const record = requireRecord(functionId);
-    return Object.freeze({
-      ...record,
-      currentProject: record.currentProject
-        ? Object.freeze({ ...record.currentProject })
-        : null,
-      authorityOverride: record.authorityOverride
-        ? Object.freeze({ ...record.authorityOverride })
-        : null,
-    });
-  }
+    function getFunctionState(functionId) {
+      const record = requireRecord(functionId);
+
+      return Object.freeze({
+        ...record,
+
+        capabilities: Object.freeze(
+          Array.isArray(record.capabilities)
+            ? record.capabilities.map((capability) =>
+                Object.freeze({ ...capability })
+              )
+            : []
+        ),
+
+        currentProject: record.currentProject
+          ? Object.freeze({ ...record.currentProject })
+          : null,
+
+        authorityOverride: record.authorityOverride
+          ? Object.freeze({ ...record.authorityOverride })
+          : null,
+      });
+    }
 
   function listFunctionStates() {
     return Array.from(records.keys(), getFunctionState);
