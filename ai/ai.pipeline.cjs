@@ -240,6 +240,7 @@ function publicSession(session) {
     params: clone(session.params),
     state: session.state,
     partitionId: session.partitionId,
+    activeProject: clone(session.activeProject),
     activePartition: session.activePartition
       ? { ...session.activePartition, operations: [...session.activePartition.operations] }
       : null,
