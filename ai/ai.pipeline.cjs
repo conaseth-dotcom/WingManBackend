@@ -855,76 +855,86 @@ function beginSpatialAction({
   action,
   parameters = {},
   initiatedBy = 'ai',
-  reason = '',
-  userOverride = false
+  reason = ''
 } = {}) {
   const lookup = getRequiredSession(sessionId);
   if (!lookup.ok) return lookup;
-  const { session, sessionId: normalizedSessionId } = lookup;
+
+  const {
+    session,
+    sessionId: normalizedSessionId
+  } = lookup;
 
   if (session.state !== 'ready') {
     return {
       ok: false,
       sessionId: normalizedSessionId,
       state: session.state,
-      error: 'Spatial actions require an admitted, ready AI session.'
+      error:
+        'Spatial actions require an admitted, ready AI session.'
     };
   }
 
-  if (session.pendingTurn || session.pendingSpatialAction) {
+  if (
+    session.pendingTurn ||
+    session.pendingSpatialAction
+  ) {
     return {
       ok: false,
       sessionId: normalizedSessionId,
       state: session.state,
-      error: 'Another governed operation is already pending.'
+      error:
+        'Another governed operation is already pending.'
     };
   }
 
   let normalizedAction;
+
   try {
-    normalizedAction = normalizeSpatialAction(action);
+    normalizedAction =
+      normalizeSpatialAction(action);
   } catch (err) {
-    return { ok: false, sessionId: normalizedSessionId, state: session.state, error: err.message };
-  }
-
-  const functionId = requiredSpatialFunction(normalizedAction);
-  const functionState = session.governance.getFunctionState(functionId);
-
-  if (userOverride === true && functionState.hasCurrentAuthority === false) {
-    session.governance.clearUserAuthorityOverride(functionId);
-  }
-
-  let evaluation = session.governance.evaluate(functionId);
-  if (!evaluation.actionable && evaluation.nextAction === 'TAKE_OWNERSHIP') {
-    session.governance.claimOwnership(functionId);
-    evaluation = session.governance.evaluate(functionId);
-  }
-
-  if (!evaluation.actionable) {
     return {
       ok: false,
       sessionId: normalizedSessionId,
       state: session.state,
-      function: functionId,
-      governance: clone(evaluation),
-      error: `Spatial function is not actionable: ${evaluation.failedCondition}`
+      error: err.message
     };
   }
 
+  /*
+   * ENTER_3D and LEAVE_3D are standing participant actions.
+   *
+   * They represent ordinary presence in the WingMan environment and do not
+   * require project authority, function ownership, or a user override.
+   *
+   * Consequential spatial changes are governed separately through the
+   * user-authorized objective that permits the environmental change.
+   */
+  const functionId =
+    requiredSpatialFunction(normalizedAction);
+
   const actionId = randomUUID();
   const createdAt = Date.now();
-  const normalizedInitiator = initiatedBy === 'user' || initiatedBy === 'user_override'
-    ? initiatedBy
-    : 'ai';
+
+  const normalizedInitiator =
+    initiatedBy === 'user' ||
+    initiatedBy === 'user_override'
+      ? initiatedBy
+      : 'ai';
+
   const operation = {
     type: SPATIAL_ACTION,
     actionId,
     sessionId: normalizedSessionId,
     action: normalizedAction,
-    parameters: isPlainObject(parameters) ? clone(parameters) : {},
+    parameters:
+      isPlainObject(parameters)
+        ? clone(parameters)
+        : {},
     initiatedBy: normalizedInitiator,
-    reason: normalizeSpatialReason(reason) || null,
-    userOverride: userOverride === true
+    reason:
+      normalizeSpatialReason(reason) || null
   };
 
   session.pendingSpatialAction = {
@@ -944,7 +954,6 @@ function beginSpatialAction({
     operation: clone(operation)
   };
 }
-
 function completeSpatialAction({ sessionId, actionId, result } = {}) {
   const lookup = getRequiredSession(sessionId);
   if (!lookup.ok) return lookup;
