@@ -218,17 +218,36 @@ test("ready AI may begin standing 3D entry without authority or ownership", () =
   );
 });
 
-test("active project uses stable ID in governance instructions", () => {
-
+test("active project is preserved as stable session context", () => {
   const pipeline = loadPipeline();
   const connected = connectReadyForIntroduction(pipeline);
+
   const result = pipeline.setActiveProject({
     sessionId: connected.sessionId,
-    project: { id: "project-123", name: "Same Name Is Not Identity" }
+    project: {
+      id: "project-123",
+      name: "Same Name Is Not Identity"
+    }
   });
+
   assert.equal(result.ok, true);
-  assert.equal(result.activeProject.id, "project-123");
-  assert.match(result.governanceInstructions, /ACTIVE_PROJECT=project-123/);
+  assert.equal(
+    result.activeProject.id,
+    "project-123"
+  );
+
+  const session =
+    pipeline.getSession(connected.sessionId);
+
+  assert.equal(
+    session.activeProject.id,
+    "project-123"
+  );
+
+  assert.equal(
+    session.activeProject.name,
+    "Same Name Is Not Identity"
+  );
 });
 
 test("approved Project Proposal grants live project authority without ownership", () => {
