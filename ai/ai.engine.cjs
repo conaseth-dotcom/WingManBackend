@@ -226,18 +226,6 @@ function setActiveProject({ sessionId, project } = {}) {
   });
 }
 
-function applyProjectProposalAuthority({ sessionId, proposal } = {}) {
-  return run('applyProjectProposalAuthority', () => {
-    const validated = requireSessionId(sessionId);
-    if (!validated.ok) return validated;
-
-    return AIPipeline.applyProjectProposalAuthority({
-      sessionId: validated.sessionId,
-      proposal
-    });
-  });
-}
-
 function status({ sessionId } = {}) {
   return run('status', () => {
     const validated = requireSessionId(sessionId);
