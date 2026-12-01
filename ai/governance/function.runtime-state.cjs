@@ -45,6 +45,12 @@ function cloneProject(project) {
 function createRuntimeRecord(definition) {
   return {
     function: definition.id,
+    description: definition.description,
+    capabilities: Array.isArray(definition.capabilities)
+      ? definition.capabilities.map((capability) => ({
+          ...capability
+        }))
+      : [],
     actor: definition.actor,
     currentState: definition.currentState,
     hasCurrentAuthority: definition.hasCurrentAuthority,
