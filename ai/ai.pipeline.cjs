@@ -1050,23 +1050,29 @@ function failPendingTurn({ sessionId, turnId, error } = {}) {
 function setActiveProject({ sessionId, project } = {}) {
   const lookup = getRequiredSession(sessionId);
   if (!lookup.ok) return lookup;
-  const normalizedProject = project == null ? null : normalizeProject(project);
 
-  if (normalizedProject) {
-    lookup.session.governance.setActiveProject(normalizedProject);
-  } else {
-    lookup.session.governance.clearActiveProject();
-  }
+  const normalizedProject =
+    project == null
+      ? null
+      : normalizeProject(project);
+
+  lookup.session.activeProject =
+    normalizedProject
+      ? clone(normalizedProject)
+      : null;
 
   return {
     ok: true,
     sessionId: lookup.sessionId,
     state: lookup.session.state,
-    activeProject: clone(lookup.session.governance.getActiveProject()),
-    governanceInstructions: buildOperationalSystemMessage(lookup.session)
+    activeProject:
+      clone(lookup.session.activeProject),
+    governanceInstructions:
+      buildOperationalSystemMessage(
+        lookup.session
+      )
   };
 }
-
 function applyProjectProposalAuthority({ sessionId, proposal } = {}) {
   const lookup = getRequiredSession(sessionId);
   if (!lookup.ok) return lookup;
