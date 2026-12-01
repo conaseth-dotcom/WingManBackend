@@ -309,6 +309,7 @@ function connect(config = {}) {
     model: resolvedModel,
     params: isPlainObject(params) ? clone(params) : {},
     partitionId: context.partitionId,
+    activeProject: clone(context.activeProject),
     governance,
     actionLedger,
     activePartition: null,
