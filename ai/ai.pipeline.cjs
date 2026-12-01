@@ -982,13 +982,13 @@ function completeSpatialAction({ sessionId, actionId, result } = {}) {
     };
   }
 
-  return {
-    ok: true,
-    sessionId: normalizedSessionId,
-    state: session.state,
-    action: pending.action,
-    spatialState: clone(result.state || null)
-  };
+    return {
+      ok: true,
+      sessionId: normalizedSessionId,
+      state: session.state,
+      action: pending.action,
+      result: clone(result)
+    };
 }
 
 function failSpatialAction({ sessionId, actionId, error } = {}) {
