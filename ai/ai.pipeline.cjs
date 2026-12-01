@@ -17,7 +17,6 @@ const ActivePartitionGateway = require('../partition/api/active-partition.gatewa
 const { createFunctionRuntimeState } = require('./governance/function.runtime-state.cjs');
 const { buildGovernanceInstructions } = require('./governance/governance.instructions.cjs');
 const { buildAICommunicationInstructions } = require('./governance/communication.protocol.cjs');
-const { applyApprovedProposalAuthority } = require('./governance/project.authority.cjs');
 const { createActionLedger } = require('./activity/action.ledger.cjs');
 const SPATIAL_ACTION = 'spatial_action';
 const SPATIAL_ACTIONS = Object.freeze({
@@ -1074,34 +1073,6 @@ function setActiveProject({ sessionId, project } = {}) {
       )
   };
 }
-function applyProjectProposalAuthority({ sessionId, proposal } = {}) {
-  const lookup = getRequiredSession(sessionId);
-  if (!lookup.ok) return lookup;
-
-  try {
-    const result = applyApprovedProposalAuthority({
-      runtime: lookup.session.governance,
-      proposal,
-    });
-
-    return {
-      ok: true,
-      sessionId: lookup.sessionId,
-      state: lookup.session.state,
-      project: clone(result.project),
-      capabilities: clone(result.capabilities),
-      governance: governanceSnapshot(lookup.session),
-      governanceInstructions: buildOperationalSystemMessage(lookup.session),
-    };
-  } catch (err) {
-    return {
-      ok: false,
-      sessionId: lookup.sessionId,
-      state: lookup.session.state,
-      error: err.message,
-    };
-  }
-}
 
 function disconnect({ sessionId } = {}) {
   const lookup = getRequiredSession(sessionId);
@@ -1151,7 +1122,6 @@ module.exports = Object.freeze({
   reportProjectActionResult,
   failPendingTurn,
   setActiveProject,
-  applyProjectProposalAuthority,
   disconnect,
   getSession
 });
