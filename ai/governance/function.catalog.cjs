@@ -132,13 +132,41 @@ const AI_STANDING_FUNCTIONS = Object.freeze({
     scopeType: SCOPE_TYPE.STANDING_PARTICIPANT,
   }),
 
-  use_vision: defineFunction({
-    id: "use_vision",
-    description: "Use vision made available to the AI participant by WingMan.",
-    currentState: FUNCTION_STATE.AVAILABLE,
-    hasCurrentAuthority: true,
-    scopeType: SCOPE_TYPE.STANDING_PARTICIPANT,
-  }),
+    use_vision: defineFunction({
+      id: "use_vision",
+      description:
+        "Observe and interpret WingMan's environment through AI participant vision.",
+      capabilities: [
+        {
+          id: "capture_view",
+          description:
+            "Capture the current viewpoint of the AI participant's WingMan drone."
+        },
+        {
+          id: "observe_with_pose",
+          description:
+            "Receive a visual observation together with the AI participant's current pose information."
+        },
+        {
+          id: "direct_attention",
+          description:
+            "Direct visual attention toward available targets before observing them."
+        },
+        {
+          id: "observe_again",
+          description:
+            "Request additional visual observations when new information or changed conditions make them useful."
+        },
+        {
+          id: "use_visual_information",
+          description:
+            "Use visual observations to inform navigation and other authorized work."
+        }
+      ],
+      currentState: FUNCTION_STATE.AVAILABLE,
+      hasCurrentAuthority: true,
+      scopeType: SCOPE_TYPE.STANDING_PARTICIPANT,
+    }),
 
   use_3d_modeler: defineFunction({
     id: "use_3d_modeler",
