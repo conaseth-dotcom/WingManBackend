@@ -16,6 +16,7 @@ const { randomUUID } = require('crypto');
 const ActivePartitionGateway = require('../partition/api/active-partition.gateway.cjs');
 const { buildGovernanceInstructions } = require('./governance/governance.instructions.cjs');
 const { buildAICommunicationInstructions } = require('./governance/communication.protocol.cjs');
+const { listAIFunctions } = require('./governance/function.catalog.cjs');
 const { createActionLedger } = require('./activity/action.ledger.cjs');
 const SPATIAL_ACTION = 'spatial_action';
 const SPATIAL_ACTIONS = Object.freeze({
@@ -296,10 +297,14 @@ function connect(config = {}) {
     return { ok: false, sessionId, error: err.message };
   }
 
-  const actionLedger = createActionLedger({
-    sessionId,
-    projectId: context.activeProject?.id || null
-  });
+    const actionLedger = createActionLedger({
+      sessionId,
+      projectId: context.activeProject?.id || null
+    });
+
+    const knownCapabilities = listAIFunctions();
+
+    const session = {
 
   const session = {
     id: sessionId,
