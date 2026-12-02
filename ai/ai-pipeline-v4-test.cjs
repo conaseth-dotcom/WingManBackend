@@ -135,6 +135,9 @@ test("introduction receives current participation constitution", () => {
   assert.equal(begun.ok, true);
   const system = begun.operation.messages[0].content;
   assert.match(system, /WINGMAN PARTICIPATION CONSTITUTION/);
+  assert.match(system, /KNOWN WINGMAN CAPABILITIES/);
+  assert.match(system, /use_vision/);
+  assert.match(system, /capture_view/);
   assert.match(system, /Introduce yourself naturally and briefly/);
   assert.match(system, /WINGMAN COMMUNICATION PROTOCOL/);
   assert.match(system, /USER channel/);
@@ -170,6 +173,9 @@ test("chat receives current participation context on every turn", () => {
   assert.equal(chat.ok, true);
   const system = chat.operation.messages[0].content;
   assert.match(system, /CURRENT WINGMAN PARTICIPATION CONTEXT/);
+  assert.match(system, /KNOWN WINGMAN CAPABILITIES/);
+  assert.match(system, /use_vision/);
+  assert.match(system, /capture_view/);
   assert.match(system, /WINGMAN COMMUNICATION PROTOCOL/);
   assert.match(system, /USER channel/);
   assert.match(system, /WINGMAN channel/);

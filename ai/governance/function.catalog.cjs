@@ -159,13 +159,44 @@ const AI_BASELINE_CAPABILITIES = Object.freeze({
       ]
     }),
 
-  use_3d_modeler:
-    defineCapability({
-      id: "use_3d_modeler",
-      description:
-        "Use WingMan's available 3D modeling capabilities when a user-authorized objective permits creating or modifying 3D content."
-    }),
-
+    use_3d_modeler:
+      defineCapability({
+        id: "use_3d_modeler",
+        description:
+          "Use WingMan's available 3D modeling capabilities when a user-authorized objective permits creating or modifying 3D content.",
+        capabilities: [
+          {
+            id: "create_cube",
+            description:
+              "Create a cube in WingMan's built-in 3D environment."
+          },
+          {
+            id: "create_sphere",
+            description:
+              "Create a sphere in WingMan's built-in 3D environment."
+          },
+          {
+            id: "create_plane",
+            description:
+              "Create a plane in WingMan's built-in 3D environment."
+          },
+          {
+            id: "list_3d_objects",
+            description:
+              "List objects created in the active 3D modeling workspace."
+          },
+          {
+            id: "delete_last_3d_object",
+            description:
+              "Delete the most recently created object in the active 3D modeling workspace."
+          },
+          {
+            id: "clear_3d_workspace",
+            description:
+              "Remove the created objects tracked by the active 3D modeling workspace."
+          }
+        ]
+      }),
   read_partition:
     defineCapability({
       id: "read_partition",
