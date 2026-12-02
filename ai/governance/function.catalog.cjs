@@ -1,138 +1,132 @@
 "use strict";
 
 /**
- * WingMan canonical AI function catalog.
+ * WingMan canonical baseline AI capability catalog.
  *
- * This module declares baseline function state and standing authority.
- * It does NOT grant project-scoped authority and does NOT itself enforce use.
- * Runtime evaluators must still check current state, current authority, scope,
- * and ownership before a function is actionable.
+ * This catalog describes the starter toolbox WingMan makes available for
+ * user admission during AI onboarding.
+ *
+ * A catalog entry means that WingMan knows how to offer or describe the
+ * capability. It does NOT:
+ * - grant objective authority;
+ * - grant perimeter authority;
+ * - describe runtime availability;
+ * - establish ownership;
+ * - authorize consequential changes;
+ * - execute the capability.
+ *
+ * Objective scope and perimeter enforcement are evaluated separately.
  */
 
-const FUNCTION_STATE = Object.freeze({
-  AVAILABLE: "AVAILABLE",
-  UNAVAILABLE: "UNAVAILABLE",
-  DISALLOWED: "DISALLOWED",
-});
-
-const SCOPE_TYPE = Object.freeze({
-  STANDING_PARTICIPANT: "STANDING_PARTICIPANT",
-  PROJECT: "PROJECT",
-});
-
-const ACTOR = Object.freeze({
-  WINGMAN: "WINGMAN",
-  USER: "USER",
-  AI: "AI",
-});
-
-function defineFunction({
+function defineCapability({
   id,
   description,
-  capabilities = [],
-  actor = ACTOR.AI,
-  currentState,
-  hasCurrentAuthority,
-  scopeType,
+  capabilities = []
 }) {
-  if (!id) throw new TypeError("Function id is required.");
-    if (!Array.isArray(capabilities)) {
-      throw new TypeError(`Capabilities for ${id} must be an array.`);
-    }
+  const normalizedId =
+    typeof id === "string"
+      ? id.trim()
+      : "";
 
-    const normalizedCapabilities = Object.freeze(
-      capabilities.map((capability) => {
-        if (
-          !capability ||
-          typeof capability !== "object" ||
-          Array.isArray(capability)
-        ) {
-          throw new TypeError(
-            `Each capability for ${id} must be an object.`
-          );
-        }
+  const normalizedDescription =
+    typeof description === "string"
+      ? description.trim()
+      : "";
 
-        const capabilityId =
-          typeof capability.id === "string"
-            ? capability.id.trim()
-            : "";
-
-        const capabilityDescription =
-          typeof capability.description === "string"
-            ? capability.description.trim()
-            : "";
-
-        if (!capabilityId) {
-          throw new TypeError(
-            `Each capability for ${id} requires an id.`
-          );
-        }
-
-        if (!capabilityDescription) {
-          throw new TypeError(
-            `Capability ${capabilityId} for ${id} requires a description.`
-          );
-        }
-
-        return Object.freeze({
-          id: capabilityId,
-          description: capabilityDescription
-        });
-      })
+  if (!normalizedId) {
+    throw new TypeError(
+      "Capability id is required."
     );
-  if (!Object.values(FUNCTION_STATE).includes(currentState)) {
-    throw new TypeError(`Invalid currentState for ${id}: ${currentState}`);
   }
 
-  if (typeof hasCurrentAuthority !== "boolean") {
-    throw new TypeError(`hasCurrentAuthority must be boolean for ${id}.`);
+  if (!normalizedDescription) {
+    throw new TypeError(
+      `Capability ${normalizedId} requires a description.`
+    );
   }
 
-  if (!Object.values(SCOPE_TYPE).includes(scopeType)) {
-    throw new TypeError(`Invalid scopeType for ${id}: ${scopeType}`);
+  if (!Array.isArray(capabilities)) {
+    throw new TypeError(
+      `Sub-capabilities for ${normalizedId} must be an array.`
+    );
   }
 
-  if (currentState === FUNCTION_STATE.DISALLOWED && hasCurrentAuthority) {
-    throw new TypeError(`${id} cannot be DISALLOWED with current authority YES.`);
-  }
+  const normalizedCapabilities =
+    capabilities.map((capability) => {
+      if (
+        !capability ||
+        typeof capability !== "object" ||
+        Array.isArray(capability)
+      ) {
+        throw new TypeError(
+          `Each sub-capability for ${normalizedId} must be an object.`
+        );
+      }
 
-   return Object.freeze({
-    id,
-    description,
-    capabilities: normalizedCapabilities,
-    actor,
-    currentState,
-    hasCurrentAuthority,
-    scopeType,
+      const capabilityId =
+        typeof capability.id === "string"
+          ? capability.id.trim()
+          : "";
+
+      const capabilityDescription =
+        typeof capability.description === "string"
+          ? capability.description.trim()
+          : "";
+
+      if (!capabilityId) {
+        throw new TypeError(
+          `Each sub-capability for ${normalizedId} requires an id.`
+        );
+      }
+
+      if (!capabilityDescription) {
+        throw new TypeError(
+          `Sub-capability ${capabilityId} for ${normalizedId} requires a description.`
+        );
+      }
+
+      return Object.freeze({
+        id: capabilityId,
+        description:
+          capabilityDescription
+      });
+    });
+
+  return Object.freeze({
+    id: normalizedId,
+    description:
+      normalizedDescription,
+    capabilities:
+      Object.freeze(
+        normalizedCapabilities
+      )
   });
 }
 
-const AI_STANDING_FUNCTIONS = Object.freeze({
-  enter_3d_environment: defineFunction({
-    id: "enter_3d_environment",
-    description: "Enter or leave WingMan's 3D environment.",
-    currentState: FUNCTION_STATE.AVAILABLE,
-    hasCurrentAuthority: true,
-    scopeType: SCOPE_TYPE.STANDING_PARTICIPANT,
-  }),
+const AI_BASELINE_CAPABILITIES = Object.freeze({
+  enter_3d_environment:
+    defineCapability({
+      id: "enter_3d_environment",
+      description:
+        "Enter or leave WingMan's 3D environment."
+    }),
 
-  move_in_3d_environment: defineFunction({
-    id: "move_in_3d_environment",
-    description: "Perform ordinary movement and positioning in WingMan's 3D environment.",
-    currentState: FUNCTION_STATE.AVAILABLE,
-    hasCurrentAuthority: true,
-    scopeType: SCOPE_TYPE.STANDING_PARTICIPANT,
-  }),
+  move_in_3d_environment:
+    defineCapability({
+      id: "move_in_3d_environment",
+      description:
+        "Perform ordinary movement and positioning in WingMan's 3D environment."
+    }),
 
-  board_ai_drone: defineFunction({
-    id: "board_ai_drone",
-    description: "Board or use the AI participant's WingMan drone body.",
-    currentState: FUNCTION_STATE.AVAILABLE,
-    hasCurrentAuthority: true,
-    scopeType: SCOPE_TYPE.STANDING_PARTICIPANT,
-  }),
+  board_ai_drone:
+    defineCapability({
+      id: "board_ai_drone",
+      description:
+        "Board or use the AI participant's WingMan drone body."
+    }),
 
-    use_vision: defineFunction({
+  use_vision:
+    defineCapability({
       id: "use_vision",
       description:
         "Observe and interpret WingMan's environment through AI participant vision.",
@@ -162,154 +156,147 @@ const AI_STANDING_FUNCTIONS = Object.freeze({
           description:
             "Use visual observations to inform navigation and other authorized work."
         }
-      ],
-      currentState: FUNCTION_STATE.AVAILABLE,
-      hasCurrentAuthority: true,
-      scopeType: SCOPE_TYPE.STANDING_PARTICIPANT,
+      ]
     }),
 
-  use_3d_modeler: defineFunction({
-    id: "use_3d_modeler",
-    description: "Use WingMan's available 3D modeling capabilities to create and modify project-scoped 3D content.",
-    currentState: FUNCTION_STATE.AVAILABLE,
-    hasCurrentAuthority: false,
-    scopeType: SCOPE_TYPE.PROJECT,
-  }),
-    
-  read_partition: defineFunction({
-    id: "read_partition",
-    description: "Discover and read visible Partition resources. Explicit user visibility restrictions still apply.",
-    currentState: FUNCTION_STATE.AVAILABLE,
-    hasCurrentAuthority: true,
-    scopeType: SCOPE_TYPE.STANDING_PARTICIPANT,
-  }),
+  use_3d_modeler:
+    defineCapability({
+      id: "use_3d_modeler",
+      description:
+        "Use WingMan's available 3D modeling capabilities when a user-authorized objective permits creating or modifying 3D content."
+    }),
 
-  read_history: defineFunction({
-    id: "read_history",
-    description: "Read authorized historical records belonging to the AI participant's continuity.",
-    currentState: FUNCTION_STATE.AVAILABLE,
-    hasCurrentAuthority: true,
-    scopeType: SCOPE_TYPE.STANDING_PARTICIPANT,
-  }),
+  read_partition:
+    defineCapability({
+      id: "read_partition",
+      description:
+        "Discover and read visible Partition resources. Explicit user visibility restrictions still apply."
+    }),
 
-  append_history: defineFunction({
-    id: "append_history",
-    description: "Append new material to preserved historical records without altering existing history.",
-    currentState: FUNCTION_STATE.AVAILABLE,
-    hasCurrentAuthority: true,
-    scopeType: SCOPE_TYPE.STANDING_PARTICIPANT,
-  }),
+  read_history:
+    defineCapability({
+      id: "read_history",
+      description:
+        "Read authorized historical records belonging to the AI participant's continuity."
+    }),
 
-  edit_history: defineFunction({
-    id: "edit_history",
-    description: "Rewrite preserved historical records.",
-    currentState: FUNCTION_STATE.DISALLOWED,
-    hasCurrentAuthority: false,
-    scopeType: SCOPE_TYPE.STANDING_PARTICIPANT,
-  }),
+  append_history:
+    defineCapability({
+      id: "append_history",
+      description:
+        "Append new material to preserved historical records without altering existing history."
+    }),
 
-  delete_history: defineFunction({
-    id: "delete_history",
-    description: "Delete preserved historical records through AI participant authority.",
-    currentState: FUNCTION_STATE.DISALLOWED,
-    hasCurrentAuthority: false,
-    scopeType: SCOPE_TYPE.STANDING_PARTICIPANT,
-  }),
+  read_ai_scratchpad:
+    defineCapability({
+      id: "read_ai_scratchpad",
+      description:
+        "Read the AI participant's mutable working notes."
+    }),
 
-  read_ai_scratchpad: defineFunction({
-    id: "read_ai_scratchpad",
-    description: "Read the AI participant's mutable working notes.",
-    currentState: FUNCTION_STATE.AVAILABLE,
-    hasCurrentAuthority: true,
-    scopeType: SCOPE_TYPE.STANDING_PARTICIPANT,
-  }),
+  add_ai_scratchpad:
+    defineCapability({
+      id: "add_ai_scratchpad",
+      description:
+        "Add material to the AI participant's mutable working notes."
+    }),
 
-  add_ai_scratchpad: defineFunction({
-    id: "add_ai_scratchpad",
-    description: "Add material to the AI participant's mutable working notes.",
-    currentState: FUNCTION_STATE.AVAILABLE,
-    hasCurrentAuthority: true,
-    scopeType: SCOPE_TYPE.STANDING_PARTICIPANT,
-  }),
+  revise_ai_scratchpad:
+    defineCapability({
+      id: "revise_ai_scratchpad",
+      description:
+        "Edit or revise the AI participant's mutable working notes."
+    }),
 
-  revise_ai_scratchpad: defineFunction({
-    id: "revise_ai_scratchpad",
-    description: "Edit or revise the AI participant's mutable working notes.",
-    currentState: FUNCTION_STATE.AVAILABLE,
-    hasCurrentAuthority: true,
-    scopeType: SCOPE_TYPE.STANDING_PARTICIPANT,
-  }),
+  reorganize_ai_scratchpad:
+    defineCapability({
+      id: "reorganize_ai_scratchpad",
+      description:
+        "Reorganize the AI participant's mutable working notes."
+    }),
 
-  reorganize_ai_scratchpad: defineFunction({
-    id: "reorganize_ai_scratchpad",
-    description: "Reorganize the AI participant's mutable working notes.",
-    currentState: FUNCTION_STATE.AVAILABLE,
-    hasCurrentAuthority: true,
-    scopeType: SCOPE_TYPE.STANDING_PARTICIPANT,
-  }),
+  compile_ai_scratchpad:
+    defineCapability({
+      id: "compile_ai_scratchpad",
+      description:
+        "Compile or consolidate the AI participant's mutable working notes."
+    }),
 
-  compile_ai_scratchpad: defineFunction({
-    id: "compile_ai_scratchpad",
-    description: "Compile or consolidate the AI participant's mutable working notes.",
-    currentState: FUNCTION_STATE.AVAILABLE,
-    hasCurrentAuthority: true,
-    scopeType: SCOPE_TYPE.STANDING_PARTICIPANT,
-  }),
+  delete_ai_scratchpad:
+    defineCapability({
+      id: "delete_ai_scratchpad",
+      description:
+        "Delete material from the AI participant's mutable working notes."
+    }),
 
-  delete_ai_scratchpad: defineFunction({
-    id: "delete_ai_scratchpad",
-    description: "Delete material from the AI participant's mutable working notes.",
-    currentState: FUNCTION_STATE.AVAILABLE,
-    hasCurrentAuthority: true,
-    scopeType: SCOPE_TYPE.STANDING_PARTICIPANT,
-  }),
+  read_relationship_state:
+    defineCapability({
+      id: "read_relationship_state",
+      description:
+        "Read authorized relationship continuity shared with the AI participant."
+    }),
 
-  read_relationship_state: defineFunction({
-    id: "read_relationship_state",
-    description: "Read authorized relationship continuity shared with the AI participant.",
-    currentState: FUNCTION_STATE.AVAILABLE,
-    hasCurrentAuthority: true,
-    scopeType: SCOPE_TYPE.STANDING_PARTICIPANT,
-  }),
+  add_relationship_state:
+    defineCapability({
+      id: "add_relationship_state",
+      description:
+        "Add appropriate continuity to current relationship state."
+    }),
 
-  add_relationship_state: defineFunction({
-    id: "add_relationship_state",
-    description: "Add appropriate continuity to current relationship state.",
-    currentState: FUNCTION_STATE.AVAILABLE,
-    hasCurrentAuthority: true,
-    scopeType: SCOPE_TYPE.STANDING_PARTICIPANT,
-  }),
+  maintain_relationship_state:
+    defineCapability({
+      id: "maintain_relationship_state",
+      description:
+        "Perform ordinary clarity, consistency, and transient-state maintenance on relationship continuity."
+    }),
 
-  maintain_relationship_state: defineFunction({
-    id: "maintain_relationship_state",
-    description: "Perform ordinary clarity, consistency, and transient-state maintenance on relationship continuity.",
-    currentState: FUNCTION_STATE.AVAILABLE,
-    hasCurrentAuthority: true,
-    scopeType: SCOPE_TYPE.STANDING_PARTICIPANT,
-  }),
-
-  restructure_relationship_state: defineFunction({
-    id: "restructure_relationship_state",
-    description: "Perform substantial restructuring, consolidation, or destructive revision of relationship continuity.",
-    currentState: FUNCTION_STATE.AVAILABLE,
-    hasCurrentAuthority: false,
-    scopeType: SCOPE_TYPE.STANDING_PARTICIPANT,
-  }),
+  restructure_relationship_state:
+    defineCapability({
+      id: "restructure_relationship_state",
+      description:
+        "Perform substantial restructuring, consolidation, or revision of relationship continuity when a user-authorized objective permits that consequential change."
+    })
 });
 
-function getAIFunction(functionId) {
-  return AI_STANDING_FUNCTIONS[functionId] ?? null;
+function clone(value) {
+  return structuredClone(value);
 }
 
+function getAIFunction(functionId) {
+  const normalizedId =
+    typeof functionId === "string"
+      ? functionId.trim()
+      : "";
+
+  if (!normalizedId) {
+    return null;
+  }
+
+  const capability =
+    AI_BASELINE_CAPABILITIES[
+      normalizedId
+    ];
+
+  return capability
+  ? Object.freeze(
+      clone(capability)
+    )
+  : null;
+
 function listAIFunctions() {
-  return Object.values(AI_STANDING_FUNCTIONS);
+  return Object.freeze(
+    Object.values(
+      AI_BASELINE_CAPABILITIES
+    ).map((capability) =>
+      Object.freeze(
+        clone(capability)
+      )
+    )
+  );
 }
 
 module.exports = Object.freeze({
-  FUNCTION_STATE,
-  SCOPE_TYPE,
-  ACTOR,
-  AI_STANDING_FUNCTIONS,
+  AI_BASELINE_CAPABILITIES,
   getAIFunction,
-  listAIFunctions,
+  listAIFunctions
 });
