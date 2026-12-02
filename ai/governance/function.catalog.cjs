@@ -262,6 +262,22 @@ function clone(value) {
   return structuredClone(value);
 }
 
+function deepFreeze(value) {
+  if (
+    !value ||
+    typeof value !== "object" ||
+    Object.isFrozen(value)
+  ) {
+    return value;
+  }
+
+  for (const child of Object.values(value)) {
+    deepFreeze(child);
+  }
+
+  return Object.freeze(value);
+}
+
 function getAIFunction(functionId) {
   const normalizedId =
     typeof functionId === "string"
@@ -278,19 +294,18 @@ function getAIFunction(functionId) {
     ];
 
   return capability
-  ? Object.freeze(
-      clone(capability)
-    )
-  : null;
+    ? deepFreeze(
+        clone(capability)
+      )
+    : null;
+}
 
 function listAIFunctions() {
-  return Object.freeze(
+  return deepFreeze(
     Object.values(
       AI_BASELINE_CAPABILITIES
     ).map((capability) =>
-      Object.freeze(
-        clone(capability)
-      )
+      clone(capability)
     )
   );
 }
