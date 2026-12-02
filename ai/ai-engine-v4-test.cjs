@@ -4,10 +4,6 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const Module = require("node:module");
 const path = require("node:path");
-const {
-  createBlankProposal,
-  approveProposal,
-} = require("./governance/project.proposal.cjs");
 const ENGINE_PATH = path.resolve(__dirname, "ai.engine.cjs");
 const PIPELINE_PATH = path.resolve(__dirname, "ai.pipeline.cjs");
 
