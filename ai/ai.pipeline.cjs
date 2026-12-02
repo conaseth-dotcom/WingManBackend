@@ -302,6 +302,7 @@ function publicSession(session) {
       ? {
           id: session.pendingSpatialAction.id,
           action: session.pendingSpatialAction.action,
+          function: session.pendingSpatialAction.function,
           initiatedBy: session.pendingSpatialAction.initiatedBy,
           reason: session.pendingSpatialAction.reason,
           createdAt: session.pendingSpatialAction.createdAt
