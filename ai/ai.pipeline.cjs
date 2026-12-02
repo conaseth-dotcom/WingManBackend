@@ -246,7 +246,7 @@ function publicSession(session) {
     activePartition: session.activePartition
       ? { ...session.activePartition, operations: [...session.activePartition.operations] }
       : null,
-    governance: governanceSnapshot(session),
+    participation: participationSnapshot(session),
     activity: {
       recentActions: session.actionLedger.getRecentActions(20),
       unresolvedActions: session.actionLedger.getUnresolvedActions()
@@ -355,8 +355,8 @@ function connect(config = {}) {
       partitionId: session.partitionId,
       state: session.state,
       activePartition: clone(session.activePartition),
-      governance: governanceSnapshot(session),
-      governanceInstructions: buildOperationalSystemMessage(session),
+      participation: participationSnapshot(session),
+      participationInstructions: buildOperationalSystemMessage(session),
       admissionDurationMs: session.admissionDurationMs
     };
   } catch (err) {
