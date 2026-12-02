@@ -192,6 +192,40 @@ function participationSnapshot(session) {
     instructionsGeneratedAt: Date.now()
   };
 }
+
+function buildKnownCapabilityInstructions(session) {
+  const capabilities = Array.isArray(session.knownCapabilities)
+    ? session.knownCapabilities
+    : [];
+
+  if (capabilities.length === 0) {
+    return "KNOWN WINGMAN CAPABILITIES\nNONE";
+  }
+
+  const lines = [
+    "KNOWN WINGMAN CAPABILITIES",
+    "These are capabilities WingMan knows how to offer or describe. " +
+      "Their presence here does not by itself mean they are currently executable, " +
+      "admitted, authorized for an objective, owned, or free of prerequisites."
+  ];
+
+  for (const capability of capabilities) {
+    lines.push(
+      `- ${capability.id}: ${capability.description}`
+    );
+
+    if (Array.isArray(capability.capabilities)) {
+      for (const child of capability.capabilities) {
+        lines.push(
+          `  - ${child.id}: ${child.description}`
+        );
+      }
+    }
+  }
+
+  return lines.join("\n");
+}
+
 function buildOperationalSystemMessage(session) {
   return [
     buildGovernanceInstructions(
@@ -201,9 +235,12 @@ function buildOperationalSystemMessage(session) {
       {
         heading: 'WINGMAN PARTICIPATION CONSTITUTION'
       }
-    ),
+        ),
+    '',
+    buildKnownCapabilityInstructions(session),
     '',
     buildAICommunicationInstructions()
+
   ].join('\n');
 }
 

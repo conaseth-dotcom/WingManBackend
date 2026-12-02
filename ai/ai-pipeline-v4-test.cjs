@@ -97,12 +97,29 @@ test("connect admits directly to ready_for_introduction", () => {
 
   assert.ok(result.participation);
 
-  assert.equal(
-    result.participation.activeProject,
-    null
-  );
-  assert.equal(typeof result.admissionDurationMs, "number");
-});
+    assert.equal(
+      result.participation.activeProject,
+      null
+    );
+
+    assert.ok(
+      Array.isArray(result.participation.knownCapabilities)
+    );
+
+    const vision = result.participation.knownCapabilities.find(
+      (capability) => capability.id === "use_vision"
+    );
+
+    assert.ok(vision);
+
+    assert.ok(
+      vision.capabilities.some(
+        (capability) => capability.id === "capture_view"
+      )
+    );
+
+    assert.equal(typeof result.admissionDurationMs, "number");
+  });
 
 test("connect requires Partition identity", () => {
   const pipeline = loadPipeline();
