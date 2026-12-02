@@ -89,7 +89,34 @@ test("3D modeling exists as a capability without granting objective authority", 
     fn.description,
     /3D modeling/i
   );
+    const capabilityIds =
+      fn.capabilities.map(
+        (capability) => capability.id
+      );
 
+    assert.deepEqual(
+      capabilityIds,
+      [
+        "create_cube",
+        "create_sphere",
+        "create_plane",
+        "list_3d_objects",
+        "delete_last_3d_object",
+        "clear_3d_workspace"
+      ]
+    );
+
+    for (const capability of fn.capabilities) {
+      assert.equal(
+        typeof capability.description,
+        "string"
+      );
+
+      assert.ok(
+        capability.description.length > 0
+      );
+    }
+    
   assert.equal(
     Object.prototype.hasOwnProperty.call(
       fn,
