@@ -126,6 +126,7 @@ test("engine forwards introduction and chat through new pipeline", () => {
     turnId: chat.operation.turnId,
     reply: "Hello again, Constance."
   });
+  console.log("COMPLETE CHAT RESULT:", completed);
   assert.equal(completed.ok, true);
   assert.equal(completed.state, "ready");
 });
