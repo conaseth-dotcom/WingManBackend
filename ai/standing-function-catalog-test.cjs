@@ -4,87 +4,143 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 
 const {
-  FUNCTION_STATE,
-  SCOPE_TYPE,
   getAIFunction,
   listAIFunctions,
 } = require("./governance/function.catalog.cjs");
 
-function mayTakeOwnership(name) {
-  const fn = getAIFunction(name);
-  return Boolean(
-    fn &&
-    fn.currentState === FUNCTION_STATE.AVAILABLE &&
-    fn.hasCurrentAuthority === true
+const EXPECTED_BASELINE_FUNCTIONS = Object.freeze([
+  "enter_3d_environment",
+  "move_in_3d_environment",
+  "board_ai_drone",
+  "use_vision",
+  "use_3d_modeler",
+  "read_partition",
+  "read_history",
+  "append_history",
+  "read_ai_scratchpad",
+  "add_ai_scratchpad",
+  "revise_ai_scratchpad",
+  "reorganize_ai_scratchpad",
+  "compile_ai_scratchpad",
+  "delete_ai_scratchpad",
+  "read_relationship_state",
+  "add_relationship_state",
+  "maintain_relationship_state",
+  "restructure_relationship_state",
+]);
+
+test("catalog exposes the complete baseline starter toolbox", () => {
+  assert.deepEqual(
+    listAIFunctions().map((fn) => fn.id),
+    EXPECTED_BASELINE_FUNCTIONS
   );
-}
-
-function applyTemporaryUserOverride(name, hasCurrentAuthority) {
-  const fn = getAIFunction(name);
-  if (!fn) return null;
-
-  return {
-    ...fn,
-    hasCurrentAuthority,
-  };
-}
-
-test("production catalog: expected function set is loaded", () => {
-  assert.equal(listAIFunctions().length, 20);
 });
 
-test("3D modeler is available but requires project authority", () => {
-  const fn = getAIFunction("use_3d_modeler");
+test("every baseline function has a useful description", () => {
+  for (const fn of listAIFunctions()) {
+    assert.equal(typeof fn.id, "string");
+    assert.ok(fn.id.length > 0);
 
-  assert.equal(fn.currentState, FUNCTION_STATE.AVAILABLE);
-  assert.equal(fn.hasCurrentAuthority, false);
-  assert.equal(fn.scopeType, SCOPE_TYPE.PROJECT);
-  assert.equal(mayTakeOwnership("use_3d_modeler"), false);
+    assert.equal(typeof fn.description, "string");
+    assert.ok(fn.description.length > 0);
+  }
 });
 
-test("catalog: core embodied participant functions begin available and authorized", () => {
-  for (const name of [
+test("catalog contains no runtime state or authority metadata", () => {
+  for (const fn of listAIFunctions()) {
+    for (const obsolete of [
+      "currentState",
+      "hasCurrentAuthority",
+      "scopeType",
+      "ownership",
+      "perimeterAuthority",
+      "jurisdiction",
+    ]) {
+      assert.equal(
+        Object.prototype.hasOwnProperty.call(
+          fn,
+          obsolete
+        ),
+        false,
+        `${fn.id} unexpectedly contains ${obsolete}`
+      );
+    }
+  }
+});
+
+test("ordinary embodied participation is present in the starter toolbox", () => {
+  for (const id of [
     "enter_3d_environment",
     "move_in_3d_environment",
     "board_ai_drone",
     "use_vision",
   ]) {
-    const fn = getAIFunction(name);
-    assert.equal(fn.currentState, FUNCTION_STATE.AVAILABLE, name);
-    assert.equal(fn.hasCurrentAuthority, true, name);
-    assert.equal(fn.scopeType, SCOPE_TYPE.STANDING_PARTICIPANT, name);
+    assert.ok(getAIFunction(id), id);
   }
 });
 
-test("Partition: discover and read visible resources is standing authority", () => {
-  const fn = getAIFunction("read_partition");
-  assert.equal(fn.currentState, FUNCTION_STATE.AVAILABLE);
-  assert.equal(fn.hasCurrentAuthority, true);
-  assert.equal(fn.scopeType, SCOPE_TYPE.STANDING_PARTICIPANT);
-  assert.equal(mayTakeOwnership("read_partition"), true);
+test("3D modeling exists as a capability without granting objective authority", () => {
+  const fn =
+    getAIFunction("use_3d_modeler");
+
+  assert.ok(fn);
+
+  assert.match(
+    fn.description,
+    /3D modeling/i
+  );
+
+  assert.equal(
+    Object.prototype.hasOwnProperty.call(
+      fn,
+      "hasCurrentAuthority"
+    ),
+    false
+  );
+
+  assert.equal(
+    Object.prototype.hasOwnProperty.call(
+      fn,
+      "scopeType"
+    ),
+    false
+  );
 });
 
-test("history: read and append are standing authority", () => {
-  for (const name of ["read_history", "append_history"]) {
-    const fn = getAIFunction(name);
-    assert.equal(fn.currentState, FUNCTION_STATE.AVAILABLE, name);
-    assert.equal(fn.hasCurrentAuthority, true, name);
-    assert.equal(fn.scopeType, SCOPE_TYPE.STANDING_PARTICIPANT, name);
-    assert.equal(mayTakeOwnership(name), true, name);
-  }
+test("Partition discovery and reading are present in the starter toolbox", () => {
+  const fn =
+    getAIFunction("read_partition");
+
+  assert.ok(fn);
+
+  assert.match(
+    fn.description,
+    /Partition resources/i
+  );
 });
 
-test("history: edit and delete are disallowed", () => {
-  for (const name of ["edit_history", "delete_history"]) {
-    const fn = getAIFunction(name);
-    assert.equal(fn.currentState, FUNCTION_STATE.DISALLOWED, name);
-    assert.equal(fn.hasCurrentAuthority, false, name);
-    assert.equal(mayTakeOwnership(name), false, name);
-  }
+test("history offers read and append but not rewrite or delete tools", () => {
+  assert.ok(
+    getAIFunction("read_history")
+  );
+
+  assert.ok(
+    getAIFunction("append_history")
+  );
+
+  assert.equal(
+    getAIFunction("edit_history"),
+    null
+  );
+
+  assert.equal(
+    getAIFunction("delete_history"),
+    null
+  );
 });
 
-test("scratchpad: AI has standing working authority across its lifecycle", () => {
-  for (const name of [
+test("scratchpad lifecycle tools remain discoverable", () => {
+  for (const id of [
     "read_ai_scratchpad",
     "add_ai_scratchpad",
     "revise_ai_scratchpad",
@@ -92,59 +148,134 @@ test("scratchpad: AI has standing working authority across its lifecycle", () =>
     "compile_ai_scratchpad",
     "delete_ai_scratchpad",
   ]) {
-    assert.equal(mayTakeOwnership(name), true, name);
+    assert.ok(
+      getAIFunction(id),
+      id
+    );
   }
 });
 
-test("relationship: read, add, and ordinary maintenance are standing authority", () => {
-  for (const name of [
+test("relationship continuity tools remain discoverable", () => {
+  for (const id of [
     "read_relationship_state",
     "add_relationship_state",
     "maintain_relationship_state",
+    "restructure_relationship_state",
   ]) {
-    assert.equal(mayTakeOwnership(name), true, name);
+    assert.ok(
+      getAIFunction(id),
+      id
+    );
   }
 });
 
-test("relationship: major restructuring is available but lacks standing authority", () => {
-  const fn = getAIFunction("restructure_relationship_state");
-  assert.equal(fn.currentState, FUNCTION_STATE.AVAILABLE);
-  assert.equal(fn.hasCurrentAuthority, false);
-  assert.equal(mayTakeOwnership("restructure_relationship_state"), false);
+test("relationship restructuring exists without embedded authority", () => {
+  const fn =
+    getAIFunction(
+      "restructure_relationship_state"
+    );
+
+  assert.ok(fn);
+
+  assert.equal(
+    Object.prototype.hasOwnProperty.call(
+      fn,
+      "hasCurrentAuthority"
+    ),
+    false
+  );
+
+  assert.equal(
+    Object.prototype.hasOwnProperty.call(
+      fn,
+      "scopeType"
+    ),
+    false
+  );
 });
 
-test("isolation: Partition read authority does not grant protected history mutation", () => {
-  assert.equal(mayTakeOwnership("read_partition"), true);
-  assert.equal(mayTakeOwnership("edit_history"), false);
-  assert.equal(mayTakeOwnership("delete_history"), false);
+test("vision exposes its baseline sub-capabilities", () => {
+  const vision =
+    getAIFunction("use_vision");
+
+  assert.ok(vision);
+
+  assert.deepEqual(
+    vision.capabilities.map(
+      (capability) => capability.id
+    ),
+    [
+      "capture_view",
+      "observe_with_pose",
+      "direct_attention",
+      "observe_again",
+      "use_visual_information",
+    ]
+  );
 });
 
-test("isolation: scratchpad authority does not grant relationship restructuring authority", () => {
-  assert.equal(mayTakeOwnership("reorganize_ai_scratchpad"), true);
-  assert.equal(mayTakeOwnership("restructure_relationship_state"), false);
+test("every vision sub-capability has a description", () => {
+  const vision =
+    getAIFunction("use_vision");
+
+  for (
+    const capability of
+    vision.capabilities
+  ) {
+    assert.equal(
+      typeof capability.description,
+      "string"
+    );
+
+    assert.ok(
+      capability.description.length > 0
+    );
+  }
 });
 
-test("temporary override: Partition read authority may be turned off without changing availability", () => {
-  const overridden = applyTemporaryUserOverride("read_partition", false);
-  assert.equal(overridden.currentState, FUNCTION_STATE.AVAILABLE);
-  assert.equal(overridden.hasCurrentAuthority, false);
+test("unknown function is not invented by the catalog", () => {
+  assert.equal(
+    getAIFunction("invented_function"),
+    null
+  );
 });
 
-test("temporary override: 3D authority may be turned off without changing availability", () => {
-  const overridden = applyTemporaryUserOverride("enter_3d_environment", false);
-  assert.equal(overridden.currentState, FUNCTION_STATE.AVAILABLE);
-  assert.equal(overridden.hasCurrentAuthority, false);
+test("retrieved function records cannot mutate canonical catalog state", () => {
+  const first =
+    getAIFunction("use_vision");
+
+  assert.equal(
+    Object.isFrozen(first),
+    true
+  );
+
+  assert.equal(
+    Object.isFrozen(first.capabilities),
+    true
+  );
+
+  for (
+    const capability of
+    first.capabilities
+  ) {
+    assert.equal(
+      Object.isFrozen(capability),
+      true
+    );
+  }
 });
 
-test("temporary override: one standing function does not silently alter another", () => {
-  const overridden = applyTemporaryUserOverride("enter_3d_environment", false);
-  const vision = getAIFunction("use_vision");
+test("starter toolbox listing cannot be structurally altered by callers", () => {
+  const functions =
+    listAIFunctions();
 
-  assert.equal(overridden.hasCurrentAuthority, false);
-  assert.equal(vision.hasCurrentAuthority, true);
-});
+  assert.equal(
+    Object.isFrozen(functions),
+    true
+  );
 
-test("catalog: unknown function receives no standing authority", () => {
-  assert.equal(getAIFunction("invented_function"), null);
-  assert.equal(mayTakeOwnership("invented_function"), false);
+  assert.throws(
+    () => functions.pop(),
+    /read only|extensible|object|property/i
+  );
 });
