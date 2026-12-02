@@ -299,7 +299,6 @@ module.exports = Object.freeze({
   selectProjectActionContinuation,
   failPendingTurn,
   setActiveProject,
-  applyProjectProposalAuthority,
   status,
   disconnect
 });
