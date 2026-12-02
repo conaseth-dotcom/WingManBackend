@@ -14,7 +14,6 @@
 
 const { randomUUID } = require('crypto');
 const ActivePartitionGateway = require('../partition/api/active-partition.gateway.cjs');
-const { createFunctionRuntimeState } = require('./governance/function.runtime-state.cjs');
 const { buildGovernanceInstructions } = require('./governance/governance.instructions.cjs');
 const { buildAICommunicationInstructions } = require('./governance/communication.protocol.cjs');
 const { createActionLedger } = require('./activity/action.ledger.cjs');
@@ -297,10 +296,6 @@ function connect(config = {}) {
     return { ok: false, sessionId, error: err.message };
   }
 
-  const governance = createFunctionRuntimeState({
-    activeProject: context.activeProject
-  });
-
   const actionLedger = createActionLedger({
     sessionId,
     projectId: context.activeProject?.id || null
@@ -312,8 +307,7 @@ function connect(config = {}) {
     model: resolvedModel,
     params: isPlainObject(params) ? clone(params) : {},
     partitionId: context.partitionId,
-    activeProject: clone(context.activeProject),
-    governance,
+    activeProject: clone(context.activeProject),    
     actionLedger,
     activePartition: null,
     pendingTurn: null,
