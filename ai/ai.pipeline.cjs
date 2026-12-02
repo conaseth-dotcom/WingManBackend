@@ -304,15 +304,14 @@ function connect(config = {}) {
 
     const knownCapabilities = listAIFunctions();
 
-    const session = {
-
   const session = {
     id: sessionId,
     provider: normalizedProvider,
     model: resolvedModel,
     params: isPlainObject(params) ? clone(params) : {},
     partitionId: context.partitionId,
-    activeProject: clone(context.activeProject),    
+    activeProject: clone(context.activeProject),
+    knownCapabilities: clone(knownCapabilities),
     actionLedger,
     activePartition: null,
     pendingTurn: null,
