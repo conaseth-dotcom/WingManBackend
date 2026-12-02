@@ -1070,7 +1070,7 @@ function setActiveProject({ sessionId, project } = {}) {
     state: lookup.session.state,
     activeProject:
       clone(lookup.session.activeProject),
-    governanceInstructions:
+    participationInstructions:
       buildOperationalSystemMessage(
         lookup.session
       )
