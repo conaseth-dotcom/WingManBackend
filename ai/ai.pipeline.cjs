@@ -21,7 +21,8 @@ const { createActionLedger } = require('./activity/action.ledger.cjs');
 const SPATIAL_ACTION = 'spatial_action';
 const SPATIAL_ACTIONS = Object.freeze({
   ENTER_3D: 'enter_3d',
-  LEAVE_3D: 'leave_3d'
+  LEAVE_3D: 'leave_3d',
+  CREATE_CUBE: 'create_cube'
 });
 
 const PIPELINE_VERSION = '4.0.0';
@@ -885,6 +886,10 @@ function requiredSpatialFunction(action) {
     case SPATIAL_ACTIONS.ENTER_3D:
     case SPATIAL_ACTIONS.LEAVE_3D:
       return 'enter_3d_environment';
+
+    case SPATIAL_ACTIONS.CREATE_CUBE:
+      return 'use_3d_modeler';
+
     default:
       return null;
   }
