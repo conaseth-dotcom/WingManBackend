@@ -185,19 +185,22 @@ function activatePartition(session) {
   return session.activePartition;
 }
 
-function governanceSnapshot(session) {
+function participationSnapshot(session) {
   return {
-    activeProject: clone(session.governance.getActiveProject()),
-    functions: session.governance.listFunctionStates().map(clone),
+    activeProject: clone(session.activeProject),
     instructionsGeneratedAt: Date.now()
   };
 }
-
 function buildOperationalSystemMessage(session) {
   return [
-    buildGovernanceInstructions(session.governance, {
-      heading: 'WINGMAN OPERATING PRINCIPLES'
-    }),
+    buildGovernanceInstructions(
+      {
+        activeProject: session.activeProject
+      },
+      {
+        heading: 'WINGMAN PARTICIPATION CONSTITUTION'
+      }
+    ),
     '',
     buildAICommunicationInstructions()
   ].join('\n');
