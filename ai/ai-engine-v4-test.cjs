@@ -103,14 +103,33 @@ test("engine connects and retains session license", () => {
   assert.equal(status.admitted, true);
 });
 
-test("engine status exposes governance and admission state", () => {
+test("engine status exposes participation and admission state", () => {
   const engine = loadEngine();
   const connected = connect(engine);
-  const status = engine.status({ sessionId: connected.sessionId });
-  assert.equal(status.admission.readyForIntroduction, true);
-  assert.ok(status.governance);
-  assert.equal(status.governance.activeProject, null);
-  assert.ok(Array.isArray(status.governance.functions));
+
+  const status = engine.status({
+    sessionId: connected.sessionId
+  });
+
+  assert.equal(
+    status.admission.readyForIntroduction,
+    true
+  );
+
+  assert.ok(status.participation);
+
+  assert.equal(
+    status.participation.activeProject,
+    null
+  );
+
+  assert.equal(
+    Object.prototype.hasOwnProperty.call(
+      status,
+      "governance"
+    ),
+    false
+  );
 });
 
 test("engine forwards introduction and chat through new pipeline", () => {

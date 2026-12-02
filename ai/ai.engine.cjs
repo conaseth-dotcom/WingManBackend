@@ -255,7 +255,8 @@ function status({ sessionId } = {}) {
       state: session.state,
       partitionId: session.partitionId,
       activePartition: session.activePartition || null,
-      activeProject: session.activeProject || null,      governance: session.governance || null,
+      activeProject: session.activeProject || null,
+      participation: session.participation || null,
       activity: session.activity || {
         recentActions: [],
         unresolvedActions: []
