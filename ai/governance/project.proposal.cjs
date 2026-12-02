@@ -76,13 +76,13 @@ function createBlankProposal({
     userRequirementsAndConstraints: "",
     proposedImplementation: "",
 
-    requiredCapabilities: Object.freeze([]),
+    anticipatedCapabilities: Object.freeze([]),
 
     expectedResourceUse: "",
 
     approval: Object.freeze({
       status: PROPOSAL_STATUS.DRAFT,
-      approvedCapabilities: Object.freeze([]),
+      requiredCapabilities: Object.freeze([]),
     }),
 
     userRequestedRevisions: Object.freeze([]),
