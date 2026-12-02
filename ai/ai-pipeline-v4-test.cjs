@@ -94,7 +94,17 @@ test("connect admits directly to ready_for_introduction", () => {
   assert.equal(result.state, "ready_for_introduction");
   assert.equal(result.partitionId, "partition-test");
   assert.ok(result.activePartition);
-  assert.match(result.governanceInstructions, /WINGMAN OPERATING PRINCIPLES/);
+  assert.match(
+    result.participationInstructions,
+    /WINGMAN PARTICIPATION CONSTITUTION/
+  );
+
+  assert.ok(result.participation);
+
+  assert.equal(
+    result.participation.activeProject,
+    null
+  );
   assert.equal(typeof result.admissionDurationMs, "number");
 });
 
@@ -105,18 +115,21 @@ test("connect requires Partition identity", () => {
   assert.match(result.error, /active Partition/);
 });
 
-test("introduction receives current governance instructions", () => {
+test("introduction receives current participation constitution", () => {
   const pipeline = loadPipeline();
   const connected = connectReadyForIntroduction(pipeline);
   const begun = pipeline.beginIntroduction({ sessionId: connected.sessionId, preferredName: "Constance" });
   assert.equal(begun.ok, true);
   const system = begun.operation.messages[0].content;
-  assert.match(system, /WINGMAN OPERATING PRINCIPLES/);
+  assert.match(system, /WINGMAN PARTICIPATION CONSTITUTION/);
   assert.match(system, /Introduce yourself naturally and briefly/);
   assert.match(system, /WINGMAN COMMUNICATION PROTOCOL/);
   assert.match(system, /USER channel/);
   assert.match(system, /WINGMAN channel/);
-  assert.match(system, /enter_3d_environment \| STATE=AVAILABLE \| AUTHORITY=YES/);
+  assert.match(
+    system,
+    /Entering or leaving 3D.*standing participant activities/
+  );
 });
 
 test("successful introduction makes session ready", () => {
@@ -136,18 +149,17 @@ test("chat is blocked until introduction completes", () => {
   assert.match(result.error, /has not completed its introduction/);
 });
 
-test("chat receives current governance state on every turn", () => {
+test("chat receives current participation context on every turn", () => {
   const pipeline = loadPipeline();
   const connected = connectReadyForIntroduction(pipeline);
   completeIntroduction(pipeline, connected.sessionId);
   const chat = pipeline.beginChat({ sessionId: connected.sessionId, message: "What can you do?" });
   assert.equal(chat.ok, true);
   const system = chat.operation.messages[0].content;
-  assert.match(system, /CURRENT WINGMAN GOVERNANCE STATE/);
+  assert.match(system, /CURRENT WINGMAN PARTICIPATION CONTEXT/);
   assert.match(system, /WINGMAN COMMUNICATION PROTOCOL/);
   assert.match(system, /USER channel/);
   assert.match(system, /WINGMAN channel/);
-  assert.match(system, /edit_history \| STATE=DISALLOWED \| AUTHORITY=NO/);
 });
 
 test("chat completion validates offered actions", () => {
