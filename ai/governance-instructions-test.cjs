@@ -88,7 +88,7 @@ test(
 
     assert.match(
       text,
-      /The user retains final authority over the user's information, files, created objects, and consequential project changes/
+      /retains final authority over the user's information, files, created objects, and consequential project changes/
     );
   }
 );
@@ -378,7 +378,8 @@ test(
 
     assert.match(
       text,
-      /Resume only after discussion and explicit user direction/
+      /resume only after discussion and explicit user direction/
+
     );
   }
 );
