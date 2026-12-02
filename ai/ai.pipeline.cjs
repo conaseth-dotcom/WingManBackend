@@ -188,6 +188,7 @@ function activatePartition(session) {
 function participationSnapshot(session) {
   return {
     activeProject: clone(session.activeProject),
+    knownCapabilities: clone(session.knownCapabilities || []),
     instructionsGeneratedAt: Date.now()
   };
 }
