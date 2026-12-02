@@ -248,7 +248,46 @@ test("ready AI may begin standing 3D entry without authority or ownership", () =
     pipeline.SPATIAL_ACTIONS.ENTER_3D
   );
 });
+test("create cube is identified as a use_3d_modeler spatial action", () => {
+  const pipeline = loadPipeline();
+  const connected = connectReadyForIntroduction(pipeline);
 
+  completeIntroduction(
+    pipeline,
+    connected.sessionId
+  );
+
+  const spatial = pipeline.beginSpatialAction({
+    sessionId: connected.sessionId,
+    action: pipeline.SPATIAL_ACTIONS.CREATE_CUBE,
+    initiatedBy: "ai"
+  });
+
+  assert.equal(spatial.ok, true);
+
+  assert.equal(
+    spatial.operation.type,
+    "spatial_action"
+  );
+
+  assert.equal(
+    spatial.operation.action,
+    pipeline.SPATIAL_ACTIONS.CREATE_CUBE
+  );
+
+  const session =
+    pipeline.getSession(connected.sessionId);
+
+  assert.equal(
+    session.pendingSpatialAction.action,
+    pipeline.SPATIAL_ACTIONS.CREATE_CUBE
+  );
+
+  assert.equal(
+    session.pendingSpatialAction.function,
+    "use_3d_modeler"
+  );
+});
 test("active project is preserved as stable session context", () => {
   const pipeline = loadPipeline();
   const connected = connectReadyForIntroduction(pipeline);
