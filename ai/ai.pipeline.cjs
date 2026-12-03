@@ -22,7 +22,8 @@ const SPATIAL_ACTION = 'spatial_action';
 const SPATIAL_ACTIONS = Object.freeze({
   ENTER_3D: 'enter_3d',
   LEAVE_3D: 'leave_3d',
-  CREATE_CUBE: 'create_cube'
+  CREATE_CUBE: 'create_cube',
+  CAPTURE_FRAME: 'capture_frame'
 });
 
 const PIPELINE_VERSION = '4.0.0';
@@ -890,6 +891,9 @@ function requiredSpatialFunction(action) {
 
     case SPATIAL_ACTIONS.CREATE_CUBE:
       return 'use_3d_modeler';
+
+    case SPATIAL_ACTIONS.CAPTURE_FRAME:
+      return 'use_vision';
 
     default:
       return null;
