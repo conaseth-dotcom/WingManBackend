@@ -195,6 +195,37 @@ const AI_BASELINE_CAPABILITIES = Object.freeze({
             description:
               "Remove the created objects tracked by the active 3D modeling workspace."
           }
+,
+          {
+            id: "serialize_3d_workspace",
+            description:
+              "Return a serializable description of the active 3D modeling workspace."
+          },
+          {
+            id: "load_3d_workspace",
+            description:
+              "Replace the active 3D modeling workspace from supported serialized scene data."
+          },
+          {
+            id: "add_wall",
+            description:
+              "Add a wall to the active 3D modeling workspace."
+          },
+          {
+            id: "add_floor",
+            description:
+              "Add a floor to the active 3D modeling workspace."
+          },
+          {
+            id: "add_ceiling",
+            description:
+              "Add a ceiling to the active 3D modeling workspace."
+          },
+          {
+            id: "add_room",
+            description:
+              "Add a basic room containing a floor, ceiling, and four walls."
+          }
         ]
       }),
   read_partition:

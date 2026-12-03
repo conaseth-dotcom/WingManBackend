@@ -102,7 +102,13 @@ test("3D modeling exists as a capability without granting objective authority", 
         "create_plane",
         "list_3d_objects",
         "delete_last_3d_object",
-        "clear_3d_workspace"
+        "clear_3d_workspace",
+        "serialize_3d_workspace",
+        "load_3d_workspace",
+        "add_wall",
+        "add_floor",
+        "add_ceiling",
+        "add_room"
       ]
     );
 

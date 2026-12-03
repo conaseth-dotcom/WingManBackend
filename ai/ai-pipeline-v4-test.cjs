@@ -330,6 +330,50 @@ test("capture frame is identified as a use_vision spatial action", () => {
   );
 });
 
+
+test("ordinary flight and pose actions map to move_in_3d_environment", () => {
+  for (const actionKey of ["GET_POSE", "MOVE_UP", "YAW", "LOOK_AT_USER"]) {
+    const pipeline = loadPipeline();
+    const connected = connectReadyForIntroduction(pipeline);
+    completeIntroduction(pipeline, connected.sessionId);
+    const spatial = pipeline.beginSpatialAction({
+      sessionId: connected.sessionId,
+      action: pipeline.SPATIAL_ACTIONS[actionKey],
+      initiatedBy: "ai"
+    });
+    assert.equal(spatial.ok, true, actionKey);
+    assert.equal(
+      pipeline.getSession(connected.sessionId).pendingSpatialAction.function,
+      "move_in_3d_environment",
+      actionKey
+    );
+  }
+});
+
+test("all current modeler actions map to use_3d_modeler", () => {
+  const modelerActionKeys = [
+    "CREATE_CUBE", "CREATE_SPHERE", "CREATE_PLANE", "LIST_MODELER_OBJECTS",
+    "DELETE_LAST_MODELER_OBJECT", "CLEAR_MODELER_WORKSPACE", "SERIALIZE_MODELER_WORKSPACE",
+    "LOAD_MODELER_WORKSPACE", "ADD_WALL", "ADD_FLOOR", "ADD_CEILING", "ADD_ROOM"
+  ];
+  for (const actionKey of modelerActionKeys) {
+    const pipeline = loadPipeline();
+    const connected = connectReadyForIntroduction(pipeline);
+    completeIntroduction(pipeline, connected.sessionId);
+    const spatial = pipeline.beginSpatialAction({
+      sessionId: connected.sessionId,
+      action: pipeline.SPATIAL_ACTIONS[actionKey],
+      initiatedBy: "ai"
+    });
+    assert.equal(spatial.ok, true, actionKey);
+    assert.equal(
+      pipeline.getSession(connected.sessionId).pendingSpatialAction.function,
+      "use_3d_modeler",
+      actionKey
+    );
+  }
+});
+
 test("active project is preserved as stable session context", () => {
   const pipeline = loadPipeline();
   const connected = connectReadyForIntroduction(pipeline);

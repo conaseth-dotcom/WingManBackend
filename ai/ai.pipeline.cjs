@@ -22,8 +22,50 @@ const SPATIAL_ACTION = 'spatial_action';
 const SPATIAL_ACTIONS = Object.freeze({
   ENTER_3D: 'enter_3d',
   LEAVE_3D: 'leave_3d',
+
+  GET_POSE: 'get_pose',
+  GET_MOTION_STATE: 'get_motion_state',
+  STOP: 'stop',
+  RESET_TO_DOCK: 'reset_to_dock',
+  SET_SPEED_PRESET: 'set_speed_preset',
+  SET_MOTION_PROFILE: 'set_motion_profile',
+  SET_LINEAR_SPEED: 'set_linear_speed',
+  SET_ANGULAR_SPEED: 'set_angular_speed',
+  ADJUST_LINEAR_SPEED: 'adjust_linear_speed',
+  ADJUST_ANGULAR_SPEED: 'adjust_angular_speed',
+  MOVE_FORWARD: 'move_forward',
+  MOVE_BACKWARD: 'move_backward',
+  STRAFE_LEFT: 'strafe_left',
+  STRAFE_RIGHT: 'strafe_right',
+  MOVE_UP: 'move_up',
+  MOVE_DOWN: 'move_down',
+  TRANSLATE_LOCAL: 'translate_local',
+  TRANSLATE_WORLD: 'translate_world',
+  MOVE_TO_POSITION: 'move_to_position',
+  YAW: 'yaw',
+  PITCH: 'pitch',
+  ROLL: 'roll',
+  ROTATE_RELATIVE: 'rotate_relative',
+  ROTATE_TO_QUATERNION: 'rotate_to_quaternion',
+  LOOK_AT_POSITION: 'look_at_position',
+  LOOK_AT_USER: 'look_at_user',
+  LOOK_AT_DOCK: 'look_at_dock',
+  INSPECT_DOCK: 'inspect_dock',
+
+  CAPTURE_FRAME: 'capture_frame',
+
   CREATE_CUBE: 'create_cube',
-  CAPTURE_FRAME: 'capture_frame'
+  CREATE_SPHERE: 'create_sphere',
+  CREATE_PLANE: 'create_plane',
+  LIST_MODELER_OBJECTS: 'list_modeler_objects',
+  DELETE_LAST_MODELER_OBJECT: 'delete_last_modeler_object',
+  CLEAR_MODELER_WORKSPACE: 'clear_modeler_workspace',
+  SERIALIZE_MODELER_WORKSPACE: 'serialize_modeler_workspace',
+  LOAD_MODELER_WORKSPACE: 'load_modeler_workspace',
+  ADD_WALL: 'add_wall',
+  ADD_FLOOR: 'add_floor',
+  ADD_CEILING: 'add_ceiling',
+  ADD_ROOM: 'add_room'
 });
 
 const PIPELINE_VERSION = '4.0.0';
@@ -889,11 +931,52 @@ function requiredSpatialFunction(action) {
     case SPATIAL_ACTIONS.LEAVE_3D:
       return 'enter_3d_environment';
 
-    case SPATIAL_ACTIONS.CREATE_CUBE:
-      return 'use_3d_modeler';
+    case SPATIAL_ACTIONS.GET_POSE:
+    case SPATIAL_ACTIONS.GET_MOTION_STATE:
+    case SPATIAL_ACTIONS.STOP:
+    case SPATIAL_ACTIONS.RESET_TO_DOCK:
+    case SPATIAL_ACTIONS.SET_SPEED_PRESET:
+    case SPATIAL_ACTIONS.SET_MOTION_PROFILE:
+    case SPATIAL_ACTIONS.SET_LINEAR_SPEED:
+    case SPATIAL_ACTIONS.SET_ANGULAR_SPEED:
+    case SPATIAL_ACTIONS.ADJUST_LINEAR_SPEED:
+    case SPATIAL_ACTIONS.ADJUST_ANGULAR_SPEED:
+    case SPATIAL_ACTIONS.MOVE_FORWARD:
+    case SPATIAL_ACTIONS.MOVE_BACKWARD:
+    case SPATIAL_ACTIONS.STRAFE_LEFT:
+    case SPATIAL_ACTIONS.STRAFE_RIGHT:
+    case SPATIAL_ACTIONS.MOVE_UP:
+    case SPATIAL_ACTIONS.MOVE_DOWN:
+    case SPATIAL_ACTIONS.TRANSLATE_LOCAL:
+    case SPATIAL_ACTIONS.TRANSLATE_WORLD:
+    case SPATIAL_ACTIONS.MOVE_TO_POSITION:
+    case SPATIAL_ACTIONS.YAW:
+    case SPATIAL_ACTIONS.PITCH:
+    case SPATIAL_ACTIONS.ROLL:
+    case SPATIAL_ACTIONS.ROTATE_RELATIVE:
+    case SPATIAL_ACTIONS.ROTATE_TO_QUATERNION:
+    case SPATIAL_ACTIONS.LOOK_AT_POSITION:
+    case SPATIAL_ACTIONS.LOOK_AT_USER:
+    case SPATIAL_ACTIONS.LOOK_AT_DOCK:
+    case SPATIAL_ACTIONS.INSPECT_DOCK:
+      return 'move_in_3d_environment';
 
     case SPATIAL_ACTIONS.CAPTURE_FRAME:
       return 'use_vision';
+
+    case SPATIAL_ACTIONS.CREATE_CUBE:
+    case SPATIAL_ACTIONS.CREATE_SPHERE:
+    case SPATIAL_ACTIONS.CREATE_PLANE:
+    case SPATIAL_ACTIONS.LIST_MODELER_OBJECTS:
+    case SPATIAL_ACTIONS.DELETE_LAST_MODELER_OBJECT:
+    case SPATIAL_ACTIONS.CLEAR_MODELER_WORKSPACE:
+    case SPATIAL_ACTIONS.SERIALIZE_MODELER_WORKSPACE:
+    case SPATIAL_ACTIONS.LOAD_MODELER_WORKSPACE:
+    case SPATIAL_ACTIONS.ADD_WALL:
+    case SPATIAL_ACTIONS.ADD_FLOOR:
+    case SPATIAL_ACTIONS.ADD_CEILING:
+    case SPATIAL_ACTIONS.ADD_ROOM:
+      return 'use_3d_modeler';
 
     default:
       return null;
