@@ -134,6 +134,30 @@ router.post('/spatial/complete', (req, res) => {
   }
 });
 
+router.post('/spatial/fail', (req, res) => {
+  console.log('[WM-SPATIAL] POST /api/ai/spatial/fail');
+
+  try {
+    const { sessionId, actionId, error } = req.body || {};
+
+    return sendResult(
+      res,
+      AIEngine.failSpatialAction({
+        sessionId,
+        actionId,
+        error
+      })
+    );
+  } catch (err) {
+    console.error('[WM-SPATIAL] Spatial action failure reporting failed:', err);
+
+    return res.status(500).json({
+      ok: false,
+      error: err.message
+    });
+  }
+});
+
 router.post('/introduction/begin', (req, res) => {
   console.log('[WM-INTRODUCTION] POST /api/ai/introduction/begin');
   try {
