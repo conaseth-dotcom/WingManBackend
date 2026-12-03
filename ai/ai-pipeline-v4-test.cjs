@@ -288,6 +288,48 @@ test("create cube is identified as a use_3d_modeler spatial action", () => {
     "use_3d_modeler"
   );
 });
+
+test("capture frame is identified as a use_vision spatial action", () => {
+  const pipeline = loadPipeline();
+  const connected = connectReadyForIntroduction(pipeline);
+
+  completeIntroduction(
+    pipeline,
+    connected.sessionId
+  );
+
+  const spatial = pipeline.beginSpatialAction({
+    sessionId: connected.sessionId,
+    action: pipeline.SPATIAL_ACTIONS.CAPTURE_FRAME,
+    initiatedBy: "ai"
+  });
+
+  assert.equal(spatial.ok, true);
+
+  assert.equal(
+    spatial.operation.type,
+    "spatial_action"
+  );
+
+  assert.equal(
+    spatial.operation.action,
+    pipeline.SPATIAL_ACTIONS.CAPTURE_FRAME
+  );
+
+  const session =
+    pipeline.getSession(connected.sessionId);
+
+  assert.equal(
+    session.pendingSpatialAction.action,
+    pipeline.SPATIAL_ACTIONS.CAPTURE_FRAME
+  );
+
+  assert.equal(
+    session.pendingSpatialAction.function,
+    "use_vision"
+  );
+});
+
 test("active project is preserved as stable session context", () => {
   const pipeline = loadPipeline();
   const connected = connectReadyForIntroduction(pipeline);
