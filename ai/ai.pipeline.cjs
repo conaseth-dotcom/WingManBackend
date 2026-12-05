@@ -872,6 +872,49 @@ function selectProjectActionContinuation({
     };
   }
 }
+function reportProjectActionStarted({ sessionId, actionId } = {}) {
+  const lookup = getRequiredSession(sessionId);
+  if (!lookup.ok) return lookup;
+  const { session, sessionId: normalizedSessionId } = lookup;
+  const normalizedActionId = typeof actionId === 'string'
+    ? actionId.trim()
+    : '';
+
+  if (!normalizedActionId) {
+    return {
+      ok: false,
+      sessionId: normalizedSessionId,
+      state: session.state,
+      error: 'A valid governed actionId is required.'
+    };
+  }
+
+  try {
+    session.actionLedger.recordExecutionStarted({
+      actionId: normalizedActionId
+    });
+
+    const action = session.actionLedger.getAction(
+      normalizedActionId
+    );
+
+    return {
+      ok: true,
+      sessionId: normalizedSessionId,
+      state: session.state,
+      action: clone(action)
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      sessionId: normalizedSessionId,
+      state: session.state,
+      actionId: normalizedActionId,
+      error: err.message
+    };
+  }
+}
+
 function reportProjectActionResult({ sessionId, actionId, result } = {}) {
   const lookup = getRequiredSession(sessionId);
   if (!lookup.ok) return lookup;
@@ -1251,6 +1294,7 @@ module.exports = Object.freeze({
   beginChat,
   completeChat,
   selectProjectActionContinuation,
+  reportProjectActionStarted,
   reportProjectActionResult,
   failPendingTurn,
   setActiveProject,

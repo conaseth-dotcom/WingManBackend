@@ -5,6 +5,7 @@
 
    Purpose:
      - Preserve what governed action the AI selected.
+     - Preserve when authorized local execution actually begins.
      - Preserve the local execution result reported to WingMan.
      - Provide compact action-state projections for runtime intelligence.
      - Provide authoritative evidence for user-visible activity logs.
@@ -27,6 +28,7 @@ const { randomUUID } = require("crypto");
 
 const ACTION_EVENT = Object.freeze({
   SELECTED: "ACTION_SELECTED",
+  EXECUTION_STARTED: "ACTION_EXECUTION_STARTED",
   EXECUTION_REPORTED: "ACTION_EXECUTION_REPORTED"
 });
 
@@ -36,6 +38,7 @@ const ACTION_EVENT = Object.freeze({
 
 const ACTION_STATUS = Object.freeze({
   SELECTED: "SELECTED",
+  WORKING: "WORKING",
   SUCCEEDED: "SUCCEEDED",
   FAILED: "FAILED"
 });
@@ -167,6 +170,14 @@ function createActionLedger({
     );
   }
 
+  function hasExecutionStarted(actionId) {
+    return events.some(
+      (event) =>
+        event.actionId === actionId &&
+        event.type === ACTION_EVENT.EXECUTION_STARTED
+    );
+  }
+
   function hasExecutionResult(actionId) {
     return events.some(
       (event) =>
@@ -214,6 +225,38 @@ function createActionLedger({
     });
   }
 
+  function recordExecutionStarted({
+    actionId
+  } = {}) {
+    const normalizedActionId = requireNonEmptyString(
+      actionId,
+      "Governed actionId"
+    );
+
+    if (!hasSelectedAction(normalizedActionId)) {
+      throw new Error(
+        `Cannot start execution for an unknown governed action: ${normalizedActionId}`
+      );
+    }
+
+    if (hasExecutionStarted(normalizedActionId)) {
+      throw new Error(
+        `Execution was already started for governed action: ${normalizedActionId}`
+      );
+    }
+
+    if (hasExecutionResult(normalizedActionId)) {
+      throw new Error(
+        `Cannot start execution after a result was reported for governed action: ${normalizedActionId}`
+      );
+    }
+
+    return appendEvent({
+      type: ACTION_EVENT.EXECUTION_STARTED,
+      actionId: normalizedActionId
+    });
+  }
+
   function recordExecutionResult({
     actionId,
     result
@@ -226,6 +269,12 @@ function createActionLedger({
     if (!hasSelectedAction(normalizedActionId)) {
       throw new Error(
         `Cannot report execution for an unknown governed action: ${normalizedActionId}`
+      );
+    }
+
+    if (!hasExecutionStarted(normalizedActionId)) {
+      throw new Error(
+        `Cannot report execution before it starts for governed action: ${normalizedActionId}`
       );
     }
 
@@ -262,10 +311,23 @@ function createActionLedger({
           parameters: clone(event.parameters || {}),
           status: ACTION_STATUS.SELECTED,
           selectedAt: event.recordedAt,
+          startedAt: null,
           completedAt: null,
           result: null
         });
 
+        continue;
+      }
+
+      if (event.type === ACTION_EVENT.EXECUTION_STARTED) {
+        const action = actions.get(event.actionId);
+
+        if (!action) {
+          continue;
+        }
+
+        action.status = ACTION_STATUS.WORKING;
+        action.startedAt = event.recordedAt;
         continue;
       }
 
@@ -317,7 +379,8 @@ function createActionLedger({
     return listActions()
       .filter(
         (action) =>
-          action.status === ACTION_STATUS.SELECTED
+          action.status === ACTION_STATUS.SELECTED ||
+          action.status === ACTION_STATUS.WORKING
       )
       .map(clone);
   }
@@ -326,6 +389,7 @@ function createActionLedger({
     sessionId: normalizedSessionId,
     projectId: normalizedProjectId,
     recordSelection,
+    recordExecutionStarted,
     recordExecutionResult,
     listEvents,
     listActions,

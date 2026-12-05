@@ -275,6 +275,29 @@ router.post('/project/action/continue', (req, res) => {
   }
 });
 
+router.post('/project/action/start', (req, res) => {
+  console.log('[WM-PROJECT] POST /api/ai/project/action/start');
+  try {
+    const { sessionId, actionId } = req.body || {};
+    return sendResult(
+      res,
+      AIEngine.reportProjectActionStarted({
+        sessionId,
+        actionId
+      })
+    );
+  } catch (err) {
+    console.error(
+      '[WM-PROJECT] Project action start reporting failed:',
+      err
+    );
+    return res.status(500).json({
+      ok: false,
+      error: err.message
+    });
+  }
+});
+
 router.post('/project/action/result', (req, res) => {
   console.log('[WM-PROJECT] POST /api/ai/project/action/result');
 

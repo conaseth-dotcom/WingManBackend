@@ -186,6 +186,20 @@ function selectProjectActionContinuation({
   });
 }
 
+function reportProjectActionStarted({
+  sessionId,
+  actionId
+} = {}) {
+  return run('reportProjectActionStarted', () => {
+    const validated = requireSessionId(sessionId);
+    if (!validated.ok) return validated;
+    return AIPipeline.reportProjectActionStarted({
+      sessionId: validated.sessionId,
+      actionId
+    });
+  });
+}
+
 function reportProjectActionResult({
   sessionId,
   actionId,
@@ -295,6 +309,7 @@ module.exports = Object.freeze({
   completeIntroduction,
   beginChat,
   completeChat,
+  reportProjectActionStarted,
   reportProjectActionResult,
   selectProjectActionContinuation,
   failPendingTurn,
