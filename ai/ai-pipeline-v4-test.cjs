@@ -276,7 +276,7 @@ test("chat receives current participation context on every turn", () => {
   assert.match(system, /WINGMAN channel/);
 });
 
-test("chat completion validates offered actions", () => {
+test("chat completion validates offered actions", () => {  
   const pipeline = loadPipeline();
   const connected = connectReadyForIntroduction(pipeline);
   completeIntroduction(pipeline, connected.sessionId);
@@ -293,6 +293,107 @@ test("chat completion validates offered actions", () => {
   });
   assert.equal(bad.ok, false);
   assert.match(bad.error, /not offered/);
+});
+
+test("standing continuity actions traverse the governed action ledger", () => {
+  const pipeline = loadPipeline();
+  const connected = connectReadyForIntroduction(pipeline);
+
+  completeIntroduction(
+    pipeline,
+    connected.sessionId
+  );
+
+  const availableActions = [
+    {
+      name: "append_history",
+      description: "Append durable history.",
+      parameters: {}
+    },
+    {
+      name: "read_history",
+      description: "Read durable history.",
+      parameters: {}
+    }
+  ];
+
+  const begun = pipeline.beginChat({
+    sessionId: connected.sessionId,
+    message: "Preserve the useful result.",
+    availableActions
+  });
+
+  assert.equal(begun.ok, true);
+
+  const selected = pipeline.completeChat({
+    sessionId: connected.sessionId,
+    turnId: begun.operation.turnId,
+    channel: "USER",
+    reply: "",
+    actionChoice: {
+      name: "append_history",
+      parameters: {
+        title: "Continuity test",
+        content: "Persist this result."
+      }
+    }
+  });
+
+  assert.equal(selected.ok, true);
+  assert.equal(
+    selected.actionChoice.name,
+    "append_history"
+  );
+  assert.equal(
+    typeof selected.actionChoice.actionId,
+    "string"
+  );
+  assert.ok(
+    selected.actionChoice.actionId.length > 0
+  );
+
+  const started = pipeline.reportProjectActionStarted({
+    sessionId: connected.sessionId,
+    actionId: selected.actionChoice.actionId
+  });
+
+  assert.equal(started.ok, true);
+  assert.equal(started.action.status, "WORKING");
+
+  const succeeded = pipeline.reportProjectActionResult({
+    sessionId: connected.sessionId,
+    actionId: selected.actionChoice.actionId,
+    result: {
+      ok: true,
+      appended: true
+    }
+  });
+
+  assert.equal(succeeded.ok, true);
+  assert.equal(succeeded.action.status, "SUCCEEDED");
+
+  const continuation = pipeline.selectProjectActionContinuation({
+    sessionId: connected.sessionId,
+    channel: "USER",
+    availableActions,
+    actionChoice: {
+      name: "read_history",
+      parameters: {}
+    }
+  });
+
+  assert.equal(continuation.ok, true);
+  assert.equal(
+    continuation.actionChoice.name,
+    "read_history"
+  );
+  assert.equal(
+    typeof continuation.actionChoice.actionId,
+    "string"
+  );
+  assert.ok(
+    continuation.actionChoice.actionId.length > 0
+  );
 });
 
 test("ready AI may begin standing 3D entry without authority or ownership", () => {
