@@ -56,6 +56,43 @@ function connectReadyForIntroduction(pipeline, overrides = {}) {
   });
 }
 
+
+function testContinuity() {
+  return {
+    latestHandoff: {
+      schemaVersion: "test-1",
+      type: "latest_handoff",
+      summary: "The previous session ended with unfinished work.",
+      unfinishedObjective: "Continue governed objective handling.",
+      nextStep: "Suggest continuing the unfinished objective.",
+      authorityGranted: false
+    },
+    recentHistory: {
+      schemaVersion: "test-1",
+      type: "recent_history",
+      notes: ["Mark previously used the 3D environment successfully."]
+    },
+    unfinishedProjects: {
+      schemaVersion: "test-1",
+      type: "unfinished_projects",
+      projects: [
+        {
+          id: "boarding-continuity-test",
+          name: "Boarding Continuity Test",
+          status: "unfinished",
+          objective: "Verify bounded continuity during boarding.",
+          authorityGranted: false
+        }
+      ]
+    },
+    relationshipContext: {
+      schemaVersion: "test-1",
+      type: "relationship_context_pointer",
+      message: "Relationship context is available when relevant; do not read it all during boarding."
+    }
+  };
+}
+
 function completeIntroduction(pipeline, sessionId) {
   const begun = pipeline.beginIntroduction({ sessionId, preferredName: "Constance" });
   assert.equal(begun.ok, true);
@@ -146,6 +183,64 @@ test("introduction receives current participation constitution", () => {
     system,
     /Entering or leaving 3D.*standing participant activities/
   );
+});
+
+
+test("connect accepts null boarding continuity", () => {
+  const pipeline = loadPipeline();
+  const connected = connectReadyForIntroduction(pipeline, { continuity: null });
+  assert.equal(connected.ok, true);
+  assert.equal(pipeline.getSession(connected.sessionId).continuity, null);
+});
+
+test("connect preserves provider-agnostic boarding continuity", () => {
+  const pipeline = loadPipeline();
+  const continuity = testContinuity();
+  const connected = connectReadyForIntroduction(pipeline, { continuity });
+  assert.equal(connected.ok, true);
+  const session = pipeline.getSession(connected.sessionId);
+  assert.deepEqual(session.continuity, continuity);
+  assert.equal(session.provider, "openai");
+  assert.equal(session.continuity.latestHandoff.authorityGranted, false);
+});
+
+test("connect rejects continuity that claims authority", () => {
+  const pipeline = loadPipeline();
+  const continuity = testContinuity();
+  continuity.latestHandoff.authorityGranted = true;
+  const connected = connectReadyForIntroduction(pipeline, { continuity });
+  assert.equal(connected.ok, false);
+  assert.match(connected.error, /cannot grant execution authority/);
+});
+
+test("connect rejects malformed boarding continuity", () => {
+  const pipeline = loadPipeline();
+  const connected = connectReadyForIntroduction(pipeline, {
+    continuity: { recentHistory: { notes: "not-an-array" } }
+  });
+  assert.equal(connected.ok, false);
+  assert.match(connected.error, /notes array/);
+});
+
+test("introduction receives bounded continuity without authority", () => {
+  const pipeline = loadPipeline();
+  const connected = connectReadyForIntroduction(pipeline, {
+    continuity: testContinuity()
+  });
+  const begun = pipeline.beginIntroduction({
+    sessionId: connected.sessionId,
+    preferredName: "Constance"
+  });
+  assert.equal(begun.ok, true);
+  const system = begun.operation.messages[0].content;
+  assert.match(system, /BOARDING CONTINUITY/);
+  assert.match(system, /Continue governed objective handling/);
+  assert.match(system, /Boarding Continuity Test/);
+  assert.match(system, /information only/);
+  assert.match(system, /does not activate a project, grant authority, or authorize execution/);
+  assert.match(system, /Do not recite the packet/);
+  assert.match(system, /do not read it all during boarding/i);
+  assert.match(system, /offer a reasonable continuation/);
 });
 
 test("successful introduction makes session ready", () => {
@@ -427,3 +522,4 @@ test("disconnect removes the session", () => {
   assert.equal(closed.state, "disconnected");
   assert.equal(pipeline.getSession(connected.sessionId), null);
 });
+

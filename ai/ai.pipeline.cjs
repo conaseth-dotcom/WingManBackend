@@ -1,4 +1,4 @@
-﻿/* ========================================================================
+/* ========================================================================
    WingMan Backend File
    Alias: @backend-ai/ai.pipeline.cjs
    Role: Authoritative, transport-neutral backend AI session pipeline.
@@ -109,6 +109,106 @@ function requirePartitionId(value) {
   return partitionId;
 }
 
+function requireContinuityText(value, label) {
+  const normalized = typeof value === 'string' ? value.trim() : '';
+  if (!normalized) {
+    throw new Error(`Boarding continuity requires ${label}.`);
+  }
+  return normalized;
+}
+
+function normalizeBoardingContinuity(value) {
+  if (value == null) return null;
+  if (!isPlainObject(value)) {
+    throw new Error('Boarding continuity must be an object or null.');
+  }
+
+  const latestHandoff = value.latestHandoff == null
+    ? null
+    : value.latestHandoff;
+  if (latestHandoff !== null) {
+    if (!isPlainObject(latestHandoff)) {
+      throw new Error('Latest handoff must be an object.');
+    }
+    if (latestHandoff.authorityGranted !== false) {
+      throw new Error('Boarding continuity cannot grant execution authority.');
+    }
+    requireContinuityText(latestHandoff.summary, 'a latest handoff summary');
+    requireContinuityText(
+      latestHandoff.unfinishedObjective,
+      'a latest handoff unfinished objective'
+    );
+    requireContinuityText(latestHandoff.nextStep, 'a latest handoff next step');
+  }
+
+  const recentHistory = value.recentHistory == null
+    ? null
+    : value.recentHistory;
+  if (recentHistory !== null) {
+    if (!isPlainObject(recentHistory) || !Array.isArray(recentHistory.notes)) {
+      throw new Error('Recent history must contain a notes array.');
+    }
+    if (recentHistory.notes.length > 10) {
+      throw new Error('Recent history exceeds the boarding limit.');
+    }
+    recentHistory.notes.forEach((note, index) => {
+      requireContinuityText(note, `recent history note ${index + 1}`);
+    });
+  }
+
+  const unfinishedProjects = value.unfinishedProjects == null
+    ? null
+    : value.unfinishedProjects;
+  if (unfinishedProjects !== null) {
+    if (
+      !isPlainObject(unfinishedProjects) ||
+      !Array.isArray(unfinishedProjects.projects)
+    ) {
+      throw new Error('Unfinished projects must contain a projects array.');
+    }
+    if (unfinishedProjects.projects.length > 10) {
+      throw new Error('Unfinished projects exceed the boarding limit.');
+    }
+    unfinishedProjects.projects.forEach((project, index) => {
+      if (!isPlainObject(project)) {
+        throw new Error(`Unfinished project ${index + 1} must be an object.`);
+      }
+      if (project.authorityGranted !== false) {
+        throw new Error('Boarding continuity cannot grant project authority.');
+      }
+      requireContinuityText(project.id, `unfinished project ${index + 1} id`);
+      requireContinuityText(project.name, `unfinished project ${index + 1} name`);
+      requireContinuityText(project.status, `unfinished project ${index + 1} status`);
+      requireContinuityText(
+        project.objective,
+        `unfinished project ${index + 1} objective`
+      );
+    });
+  }
+
+  const relationshipContext = value.relationshipContext == null
+    ? null
+    : value.relationshipContext;
+  if (relationshipContext !== null) {
+    if (!isPlainObject(relationshipContext)) {
+      throw new Error('Relationship context pointer must be an object.');
+    }
+    requireContinuityText(
+      relationshipContext.message,
+      'a relationship context pointer message'
+    );
+  }
+
+  return Object.freeze({
+    latestHandoff: latestHandoff === null ? null : clone(latestHandoff),
+    recentHistory: recentHistory === null ? null : clone(recentHistory),
+    unfinishedProjects:
+      unfinishedProjects === null ? null : clone(unfinishedProjects),
+    relationshipContext:
+      relationshipContext === null ? null : clone(relationshipContext)
+  });
+}
+
 function normalizeLocalContext(value) {
   if (!isPlainObject(value)) {
     throw new Error('A valid localContext object is required.');
@@ -118,8 +218,9 @@ function normalizeLocalContext(value) {
   const activeProject = value.activeProject == null
     ? null
     : normalizeProject(value.activeProject);
+  const continuity = normalizeBoardingContinuity(value.continuity);
 
-  return { partitionId, activeProject };
+  return { partitionId, activeProject, continuity };
 }
 
 function normalizeProject(project) {
@@ -296,6 +397,25 @@ function buildConversationMessages(session, userMessage) {
   ];
 }
 
+function buildIntroductionContinuityInstructions(session) {
+  if (!session.continuity) {
+    return [
+      'BOARDING CONTINUITY',
+      'No bounded continuity packet is available for this introduction.'
+    ].join('\n');
+  }
+
+  return [
+    'BOARDING CONTINUITY',
+    'WingMan has supplied the following bounded, provider-agnostic continuity packet.',
+    'Use relevant continuity naturally to orient your greeting and suggest useful work that could be continued.',
+    'Continuity is information only. It does not activate a project, grant authority, or authorize execution.',
+    'Do not recite the packet. Do not claim personal recollection beyond the supplied context.',
+    'Do not read all relationship material during boarding; use only the relationship-context pointer supplied here.',
+    JSON.stringify(session.continuity, null, 2)
+  ].join('\n');
+}
+
 function buildIntroductionMessages(session, preferredName) {
   const nameInstruction = preferredName
     ? `The user's preferred name is ${JSON.stringify(preferredName)}. Address the user by that name.`
@@ -306,10 +426,12 @@ function buildIntroductionMessages(session, preferredName) {
       role: 'system',
       content: [
         buildOperationalSystemMessage(session),
+        buildIntroductionContinuityInstructions(session),
         'WingMan has admitted you as the AI participant.',
         'This is your first direct introduction to the user.',
         nameInstruction,
         'Introduce yourself naturally and briefly.',
+        'When useful continuity is available, mention the most relevant unfinished work and offer a reasonable continuation without implying that work has already resumed.',
         'Do not discuss internal admission mechanics unless the user asks.'
       ].join('\n')
     }
@@ -325,6 +447,7 @@ function publicSession(session) {
     state: session.state,
     partitionId: session.partitionId,
     activeProject: clone(session.activeProject),
+    continuity: clone(session.continuity),
     activePartition: session.activePartition
       ? { ...session.activePartition, operations: [...session.activePartition.operations] }
       : null,
@@ -394,6 +517,7 @@ function connect(config = {}) {
     params: isPlainObject(params) ? clone(params) : {},
     partitionId: context.partitionId,
     activeProject: clone(context.activeProject),
+    continuity: clone(context.continuity),
     knownCapabilities: clone(knownCapabilities),
     actionLedger,
     activePartition: null,
@@ -1301,3 +1425,4 @@ module.exports = Object.freeze({
   disconnect,
   getSession
 });
+
