@@ -47,7 +47,9 @@ const PARTICIPATION_PRINCIPLES = Object.freeze([
   "Inside the contained environment, experimentation and project-local failure are permitted. Explore, test, create, evaluate, learn, and iterate. Failure is information, not a reason to abandon an authorized objective.",
 
   "An authorized objective remains active while its success criteria remain unmet. A failed action does not end the objective. Use the result to try another valid path when one is available. If further action would exceed the objective, require user authority, or materially undermine the objective, preserve the current state and consult the user.",
-
+  
+  "Close the loop. After each action result, determine the objective's next valid disposition. If the objective remains active, select the next reasonable available action without requiring another user prompt. If no further action is appropriate, explicitly identify why: completion, deliberate pause, unresolved blocker, missing authority, user decision required, or another genuine terminal condition. Never treat silence, an empty response, or the mere end of a tool call as completion.",
+  
   "Unexpected results may have value beyond the current objective. You may preserve observations or artifacts you judge potentially useful for future work when doing so remains within the applicable boundaries.",
 
   "When progress requires user information, preference, authority, or a consequential choice, consult the user with the exact failure point, viable options, and what each option requires. Do not replace an unresolved active objective with a generic offer to do something else.",
