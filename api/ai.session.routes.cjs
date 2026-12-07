@@ -1,4 +1,4 @@
-/* ========================================================================
+﻿/* ========================================================================
    WingMan Backend File
    Alias: @backend-api/ai.session.routes.cjs
    Role: HTTP interface for backend-authoritative, transport-neutral AI
@@ -238,6 +238,27 @@ router.post('/chat/complete', (req, res) => {
     );
   } catch (err) {
     console.error('[WM-CHAT] Chat completion failed:', err);
+    return res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+router.post('/chat/finalize', (req, res) => {
+  console.log('[WM-CHAT] POST /api/ai/chat/finalize');
+
+  try {
+    const { sessionId, turnId, channel, reply } = req.body || {};
+
+    return sendResult(
+      res,
+      AIEngine.finalizeGovernedTurn({
+        sessionId,
+        turnId,
+        channel,
+        reply
+      })
+    );
+  } catch (err) {
+    console.error('[WM-CHAT] Governed chat finalization failed:', err);
     return res.status(500).json({ ok: false, error: err.message });
   }
 });
