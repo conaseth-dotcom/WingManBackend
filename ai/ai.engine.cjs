@@ -1,4 +1,4 @@
-/* ========================================================================
+﻿/* ========================================================================
    WingMan Backend File
    Alias: @backend-ai/ai.engine.cjs
    Role: Persistent-session facade for the WingMan AI pipeline.
@@ -217,6 +217,24 @@ function reportProjectActionResult({
   });
 }
 
+function finalizeGovernedTurn({
+  sessionId,
+  turnId,
+  channel = "USER",
+  reply
+} = {}) {
+  return run('finalizeGovernedTurn', () => {
+    const validated = requireSessionId(sessionId);
+    if (!validated.ok) return validated;
+
+    return AIPipeline.finalizeGovernedTurn({
+      sessionId: validated.sessionId,
+      turnId,
+      channel,
+      reply
+    });
+  });
+}
 function failPendingTurn({ sessionId, turnId, error } = {}) {
   return run('failPendingTurn', () => {
     const validated = requireSessionId(sessionId);
@@ -311,9 +329,12 @@ module.exports = Object.freeze({
   completeChat,
   reportProjectActionStarted,
   reportProjectActionResult,
+  finalizeGovernedTurn,
   selectProjectActionContinuation,
   failPendingTurn,
   setActiveProject,
   status,
   disconnect
 });
+
+

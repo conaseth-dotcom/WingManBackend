@@ -1520,10 +1520,12 @@ module.exports = Object.freeze({
   selectProjectActionContinuation,
   reportProjectActionStarted,
   reportProjectActionResult,
+  finalizeGovernedTurn,
   failPendingTurn,
   setActiveProject,
   disconnect,
   getSession
 });
+
 
 
