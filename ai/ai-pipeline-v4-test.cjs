@@ -1,4 +1,4 @@
-"use strict";
+﻿"use strict";
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -396,6 +396,95 @@ test("standing continuity actions traverse the governed action ledger", () => {
   );
 });
 
+test("governed action final disposition is available to the next chat turn", () => {
+  const pipeline = loadPipeline();
+  const connected = connectReadyForIntroduction(pipeline);
+
+  completeIntroduction(pipeline, connected.sessionId);
+
+  const availableActions = [
+    {
+      name: "workspace_create",
+      description: "Create a file.",
+      parameters: {}
+    }
+  ];
+
+  const begun = pipeline.beginChat({
+    sessionId: connected.sessionId,
+    channel: "USER",
+    message: "Create the report.",
+    availableActions
+  });
+
+  assert.equal(begun.ok, true);
+
+  const selected = pipeline.completeChat({
+    sessionId: connected.sessionId,
+    turnId: begun.operation.turnId,
+    channel: "USER",
+    reply: "I will create the report.",
+    actionChoice: {
+      name: "workspace_create",
+      parameters: {
+        path: "error_reports/report.txt",
+        content: "Report contents."
+      }
+    }
+  });
+
+  assert.equal(selected.ok, true);
+  assert.ok(selected.actionChoice?.actionId);
+
+  const started = pipeline.reportProjectActionStarted({
+    sessionId: connected.sessionId,
+    actionId: selected.actionChoice.actionId
+  });
+
+  assert.equal(started.ok, true);
+
+  const reported = pipeline.reportProjectActionResult({
+    sessionId: connected.sessionId,
+    actionId: selected.actionChoice.actionId,
+    result: {
+      ok: true,
+      path: "error_reports/report.txt"
+    }
+  });
+
+  assert.equal(reported.ok, true);
+
+  const finalized = pipeline.finalizeGovernedTurn({
+    sessionId: connected.sessionId,
+    turnId: begun.operation.turnId,
+    channel: "USER",
+    reply:
+      "I created the report successfully and saved it at error_reports/report.txt."
+  });
+
+  assert.equal(finalized.ok, true);
+
+  const next = pipeline.beginChat({
+    sessionId: connected.sessionId,
+    channel: "USER",
+    message: "What happened with that report?"
+  });
+
+  assert.equal(next.ok, true);
+
+  const remembered = next.operation.messages.some(
+    (message) =>
+      message.role === "assistant" &&
+      message.content ===
+        "I created the report successfully and saved it at error_reports/report.txt."
+  );
+
+  assert.equal(
+    remembered,
+    true,
+    "The next chat turn must include Mark's final post-action disposition."
+  );
+});
 test("WingMan operational telephone traverses the governed action ledger", () => {
   const pipeline = loadPipeline();
   const connected = connectReadyForIntroduction(pipeline);
@@ -740,4 +829,5 @@ test("disconnect removes the session", () => {
   assert.equal(closed.state, "disconnected");
   assert.equal(pipeline.getSession(connected.sessionId), null);
 });
+
 

@@ -1,4 +1,4 @@
-/* ========================================================================
+﻿/* ========================================================================
    WingMan Backend File
    Alias: @backend-ai/ai.pipeline.cjs
    Role: Authoritative, transport-neutral backend AI session pipeline.
@@ -1373,6 +1373,106 @@ function setActiveProject({ sessionId, project } = {}) {
   };
 }
 
+function finalizeGovernedTurn({
+  sessionId,
+  turnId,
+  channel = "USER",
+  reply
+} = {}) {
+  const lookup = getRequiredSession(sessionId);
+  if (!lookup.ok) return lookup;
+
+  const { session, sessionId: normalizedSessionId } = lookup;
+
+  const normalizedTurnId =
+    typeof turnId === "string" ? turnId.trim() : "";
+
+  const normalizedChannel =
+    typeof channel === "string"
+      ? channel.trim().toUpperCase()
+      : "";
+
+  const fullReply =
+    typeof reply === "string" ? reply.trim() : "";
+
+  if (!normalizedTurnId) {
+    return {
+      ok: false,
+      sessionId: normalizedSessionId,
+      state: session.state,
+      error: "A valid governed turnId is required."
+    };
+  }
+
+  if (
+    normalizedChannel !== "USER" &&
+    normalizedChannel !== "WINGMAN"
+  ) {
+    return {
+      ok: false,
+      sessionId: normalizedSessionId,
+      state: session.state,
+      error: `Unknown AI communication channel: ${channel}`
+    };
+  }
+
+  if (!fullReply) {
+    return {
+      ok: false,
+      sessionId: normalizedSessionId,
+      state: session.state,
+      error: "A non-empty governed turn final disposition is required."
+    };
+  }
+
+  const actions = session.actionLedger
+    .listActions()
+    .filter((action) => action.turnId === normalizedTurnId);
+
+  if (actions.length === 0) {
+    return {
+      ok: false,
+      sessionId: normalizedSessionId,
+      state: session.state,
+      error:
+        "The governed turn has no recorded actions to finalize."
+    };
+  }
+
+  const unresolved = actions.filter(
+    (action) =>
+      action.status === "SELECTED" ||
+      action.status === "WORKING"
+  );
+
+  if (unresolved.length > 0) {
+    return {
+      ok: false,
+      sessionId: normalizedSessionId,
+      state: session.state,
+      error:
+        "The governed turn still has unresolved actions and cannot be finalized."
+    };
+  }
+
+  session.log.push({
+    channel: normalizedChannel,
+    role: "assistant",
+    content: fullReply,
+    ts: Date.now(),
+    turnId: normalizedTurnId,
+    phase: "governed_turn_final"
+  });
+
+  return {
+    ok: true,
+    sessionId: normalizedSessionId,
+    channel: normalizedChannel,
+    turnId: normalizedTurnId,
+    state: session.state,
+    reply: fullReply
+  };
+}
 function disconnect({ sessionId } = {}) {
   const lookup = getRequiredSession(sessionId);
   if (!lookup.ok) return lookup;
@@ -1425,4 +1525,5 @@ module.exports = Object.freeze({
   disconnect,
   getSession
 });
+
 
