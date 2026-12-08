@@ -294,6 +294,249 @@ test("chat completion validates offered actions", () => {
   assert.equal(bad.ok, false);
   assert.match(bad.error, /not offered/);
 });
+test("Partition inventory traverses the governed action ledger", () => {
+  const pipeline = loadPipeline();
+
+  const connected =
+    connectReadyForIntroduction(pipeline);
+
+  completeIntroduction(
+    pipeline,
+    connected.sessionId
+  );
+
+  const availableActions = [
+    {
+      name: "partition_inventory",
+      description:
+        "Enumerate files and directories inside the active Partition without reading file contents.",
+      parameters: {
+        type: "object",
+        properties: {
+          path: {
+            type: "string"
+          },
+          recursive: {
+            type: "boolean"
+          }
+        },
+        additionalProperties: false
+      }
+    }
+  ];
+
+  const begun = pipeline.beginChat({
+    sessionId: connected.sessionId,
+    channel: "USER",
+    message:
+      "Tell me what exists in your Partition.",
+    availableActions
+  });
+
+  assert.equal(
+    begun.ok,
+    true
+  );
+
+  assert.equal(
+    begun.operation.optionalActions.length,
+    1
+  );
+
+  assert.equal(
+    begun.operation.optionalActions[0].name,
+    "partition_inventory"
+  );
+
+  const selected =
+    pipeline.completeChat({
+      sessionId: connected.sessionId,
+      turnId: begun.operation.turnId,
+      channel: "USER",
+      reply: "",
+      actionChoice: {
+        name:
+          "partition_inventory",
+        parameters: {
+          path: ".",
+          recursive: true
+        }
+      }
+    });
+
+  assert.equal(
+    selected.ok,
+    true
+  );
+
+  assert.equal(
+    selected.actionChoice.name,
+    "partition_inventory"
+  );
+
+  assert.equal(
+    typeof selected.actionChoice.actionId,
+    "string"
+  );
+
+  assert.ok(
+    selected.actionChoice.actionId.length > 0
+  );
+
+  assert.deepEqual(
+    selected.actionChoice.parameters,
+    {
+      path: ".",
+      recursive: true
+    }
+  );
+
+  const started =
+    pipeline.reportProjectActionStarted({
+      sessionId: connected.sessionId,
+      actionId:
+        selected.actionChoice.actionId
+    });
+
+  assert.equal(
+    started.ok,
+    true
+  );
+
+  assert.equal(
+    started.action.status,
+    "WORKING"
+  );
+
+  const reported =
+    pipeline.reportProjectActionResult({
+      sessionId: connected.sessionId,
+      actionId:
+        selected.actionChoice.actionId,
+      result: {
+        ok: true,
+        operation: "inventory",
+        path: ".",
+        recursive: true,
+        entries: [
+          {
+            path: "system",
+            name: "system",
+            type: "directory"
+          }
+        ],
+        summary: {
+          entries: 1,
+          files: 0,
+          directories: 1,
+          other: 0
+        }
+      }
+    });
+
+  assert.equal(
+    reported.ok,
+    true
+  );
+
+  assert.equal(
+    reported.action.status,
+    "SUCCEEDED"
+  );
+
+  const continuation =
+    pipeline.selectProjectActionContinuation({
+      sessionId: connected.sessionId,
+      channel: "USER",
+      availableActions,
+      actionChoice: {
+        name:
+          "partition_inventory",
+        parameters: {
+          path: "system",
+          recursive: false
+        }
+      }
+    });
+
+  assert.equal(
+    continuation.ok,
+    true
+  );
+
+  assert.equal(
+    continuation.actionChoice.name,
+    "partition_inventory"
+  );
+
+  assert.equal(
+    typeof continuation.actionChoice.actionId,
+    "string"
+  );
+
+  assert.ok(
+    continuation.actionChoice.actionId.length > 0
+  );
+
+  assert.deepEqual(
+    continuation.actionChoice.parameters,
+    {
+      path: "system",
+      recursive: false
+    }
+  );
+});
+
+test("Partition inventory is rejected when it was not offered", () => {
+  const pipeline = loadPipeline();
+
+  const connected =
+    connectReadyForIntroduction(pipeline);
+
+  completeIntroduction(
+    pipeline,
+    connected.sessionId
+  );
+
+  const begun = pipeline.beginChat({
+    sessionId: connected.sessionId,
+    channel: "USER",
+    message:
+      "Tell me what exists in your Partition.",
+    availableActions: []
+  });
+
+  assert.equal(
+    begun.ok,
+    true
+  );
+
+  const rejected =
+    pipeline.completeChat({
+      sessionId: connected.sessionId,
+      turnId: begun.operation.turnId,
+      channel: "USER",
+      reply: "",
+      actionChoice: {
+        name:
+          "partition_inventory",
+        parameters: {
+          path: ".",
+          recursive: true
+        }
+      }
+    });
+
+  assert.equal(
+    rejected.ok,
+    false
+  );
+
+  assert.match(
+    rejected.error,
+    /not offered/i
+  );
+});
 
 test("standing continuity actions traverse the governed action ledger", () => {
   const pipeline = loadPipeline();
