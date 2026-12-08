@@ -737,6 +737,73 @@ test("Partition read traverses the governed action ledger", () => {
     "{\"example\":\"test-value\"}"
   );
 });
+test("Partition read is rejected when it was not offered", () => {
+  const pipeline = loadPipeline();
+
+  const connected =
+    connectReadyForIntroduction(
+      pipeline
+    );
+
+  completeIntroduction(
+    pipeline,
+    connected.sessionId
+  );
+
+  const begun =
+    pipeline.beginChat({
+      sessionId:
+        connected.sessionId,
+
+      channel:
+        "USER",
+
+      message:
+        "Read a Partition file.",
+
+      availableActions: []
+    });
+
+  assert.equal(
+    begun.ok,
+    true
+  );
+
+  const rejected =
+    pipeline.completeChat({
+      sessionId:
+        connected.sessionId,
+
+      turnId:
+        begun.operation.turnId,
+
+      channel:
+        "USER",
+
+      reply:
+        "",
+
+      actionChoice: {
+        name:
+          "partition_read",
+
+        parameters: {
+          path:
+            "@WingManPartition/system/note.txt"
+        }
+      }
+    });
+
+  assert.equal(
+    rejected.ok,
+    false
+  );
+
+  assert.match(
+    rejected.error,
+    /not offered/i
+  );
+});
 test("standing continuity actions traverse the governed action ledger", () => {
   const pipeline = loadPipeline();
   const connected = connectReadyForIntroduction(pipeline);
