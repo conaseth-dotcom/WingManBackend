@@ -537,7 +537,206 @@ test("Partition inventory is rejected when it was not offered", () => {
     /not offered/i
   );
 });
+test("Partition read traverses the governed action ledger", () => {
+  const pipeline = loadPipeline();
 
+  const connected =
+    connectReadyForIntroduction(
+      pipeline
+    );
+
+  completeIntroduction(
+    pipeline,
+    connected.sessionId
+  );
+
+  const availableActions = [
+    {
+      name:
+        "partition_read",
+
+      description:
+        "Read one selected file inside the active Partition using a WingMan logical address.",
+
+      parameters: {
+        type:
+          "object",
+
+        properties: {
+          path: {
+            type:
+              "string"
+          }
+        },
+
+        required: [
+          "path"
+        ],
+
+        additionalProperties:
+          false
+      }
+    }
+  ];
+
+  const begun =
+    pipeline.beginChat({
+      sessionId:
+        connected.sessionId,
+
+      channel:
+        "USER",
+
+      message:
+        "Read the relationship state file.",
+
+      availableActions
+    });
+
+  assert.equal(
+    begun.ok,
+    true
+  );
+
+  assert.equal(
+    begun.operation
+      .optionalActions.length,
+    1
+  );
+
+  assert.equal(
+    begun.operation
+      .optionalActions[0].name,
+    "partition_read"
+  );
+
+  const address =
+    "@WingManPartition/metaData/ai/context/shared/relationship/relationship-state.json";
+
+  const selected =
+    pipeline.completeChat({
+      sessionId:
+        connected.sessionId,
+
+      turnId:
+        begun.operation.turnId,
+
+      channel:
+        "USER",
+
+      reply:
+        "",
+
+      actionChoice: {
+        name:
+          "partition_read",
+
+        parameters: {
+          path:
+            address
+        }
+      }
+    });
+
+  assert.equal(
+    selected.ok,
+    true
+  );
+
+  assert.equal(
+    selected.actionChoice.name,
+    "partition_read"
+  );
+
+  assert.equal(
+    typeof selected.actionChoice
+      .actionId,
+    "string"
+  );
+
+  assert.ok(
+    selected.actionChoice
+      .actionId.length > 0
+  );
+
+  assert.deepEqual(
+    selected.actionChoice.parameters,
+    {
+      path:
+        address
+    }
+  );
+
+  const started =
+    pipeline.reportProjectActionStarted({
+      sessionId:
+        connected.sessionId,
+
+      actionId:
+        selected.actionChoice
+          .actionId
+    });
+
+  assert.equal(
+    started.ok,
+    true
+  );
+
+  assert.equal(
+    started.action.status,
+    "WORKING"
+  );
+
+  const reported =
+    pipeline.reportProjectActionResult({
+      sessionId:
+        connected.sessionId,
+
+      actionId:
+        selected.actionChoice
+          .actionId,
+
+      result: {
+        ok:
+          true,
+
+        operation:
+          "read",
+
+        path:
+          address,
+
+        relativePath:
+          "metaData/ai/context/shared/relationship/relationship-state.json",
+
+        byteLength:
+          24,
+
+        content:
+          "{\"example\":\"test-value\"}"
+      }
+    });
+
+  assert.equal(
+    reported.ok,
+    true
+  );
+
+  assert.equal(
+    reported.action.status,
+    "SUCCEEDED"
+  );
+
+  assert.equal(
+    reported.action.result.path,
+    address
+  );
+
+  assert.equal(
+    reported.action.result.content,
+    "{\"example\":\"test-value\"}"
+  );
+});
 test("standing continuity actions traverse the governed action ledger", () => {
   const pipeline = loadPipeline();
   const connected = connectReadyForIntroduction(pipeline);
