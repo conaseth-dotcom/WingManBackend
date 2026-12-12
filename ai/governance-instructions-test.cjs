@@ -1,4 +1,4 @@
-"use strict";
+﻿"use strict";
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -298,7 +298,17 @@ test(
 
     assert.match(
       text,
-      /If a needed capability is missing, tell WingMan and the user exactly what is missing and why it is needed/
+      /consult WingMan first and tell WingMan exactly what is missing and why it is needed/
+    );
+
+    assert.match(
+      text,
+      /do not invent a substitute capability identifier/
+    );
+
+    assert.match(
+      text,
+      /Do not report the condition to the user as a blocker unless WingMan returns it unresolved/
     );
 
     assert.match(
@@ -394,7 +404,12 @@ test(
 
     assert.match(
       text,
-      /When progress requires user information, preference, authority, or a consequential choice, consult the user with the exact failure point, viable options, and what each option requires/
+      /When progress requires user information, preference, or a consequential objective choice that only the user can provide, consult the user/
+    );
+
+    assert.match(
+      text,
+      /Route WingMan-governed authority and security prerequisites through WingMan/
     );
   }
 );
