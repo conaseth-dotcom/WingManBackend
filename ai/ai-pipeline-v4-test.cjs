@@ -994,6 +994,74 @@ test("governed action final disposition is available to the next chat turn", () 
     "The next chat turn must include Mark's final post-action disposition."
   );
 });
+test("suspended governed action prevents premature turn finalization", () => {
+  const pipeline = loadPipeline();
+  const connected = connectReadyForIntroduction(pipeline);
+
+  completeIntroduction(pipeline, connected.sessionId);
+
+  const availableActions = [
+    {
+      name: "workspace_create",
+      description: "Create a file.",
+      parameters: {}
+    }
+  ];
+
+  const begun = pipeline.beginChat({
+    sessionId: connected.sessionId,
+    channel: "USER",
+    message: "Create the report.",
+    availableActions
+  });
+
+  assert.equal(begun.ok, true);
+
+  const selected = pipeline.completeChat({
+    sessionId: connected.sessionId,
+    turnId: begun.operation.turnId,
+    channel: "USER",
+    reply: "I will create the report.",
+    actionChoice: {
+      name: "workspace_create",
+      parameters: {
+        path: "reports/suspended.txt",
+        content: "Pending approval."
+      }
+    }
+  });
+
+  assert.equal(selected.ok, true);
+  assert.ok(selected.actionChoice?.actionId);
+
+  const suspended = pipeline.reportProjectActionSuspended({
+    sessionId: connected.sessionId,
+    actionId: selected.actionChoice.actionId,
+    requestId: "confirmation-suspended-report"
+  });
+
+  assert.equal(suspended.ok, true);
+  assert.equal(
+    suspended.action.status,
+    "AWAITING_USER_DECISION"
+  );
+
+  assert.equal(suspended.action.startedAt, null);
+  assert.equal(suspended.action.completedAt, null);
+
+  const finalized = pipeline.finalizeGovernedTurn({
+    sessionId: connected.sessionId,
+    turnId: begun.operation.turnId,
+    channel: "USER",
+    reply: "The report was created."
+  });
+
+  assert.equal(finalized.ok, false);
+  assert.match(
+    finalized.error,
+    /unresolved actions/
+  );
+});
 test("WingMan operational telephone traverses the governed action ledger", () => {
   const pipeline = loadPipeline();
   const connected = connectReadyForIntroduction(pipeline);
