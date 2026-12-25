@@ -320,6 +320,54 @@ function run() {
       ]
     );
   });
+    test("denied suspension settles without execution", () => {
+    const ledger = createActionLedger({
+      sessionId: "session-denied"
+    });
+
+    ledger.recordSelection({
+      actionId: "action-denied",
+      name: "workspace_delete"
+    });
+
+    ledger.recordSuspension({
+      actionId: "action-denied",
+      requestId: "confirmation-request-denied"
+    });
+
+    const denied = ledger.recordAuthorizationDenied({
+      actionId: "action-denied",
+      requestId: "confirmation-request-denied"
+    });
+
+    assert.equal(
+      denied.type,
+      ACTION_EVENT.AUTHORIZATION_DENIED
+    );
+
+    const action = ledger.getAction("action-denied");
+
+    assert.equal(action.status, ACTION_STATUS.DENIED_BY_USER);
+    assert.equal(action.startedAt, null);
+    assert.equal(action.completedAt, null);
+    assert.equal(action.result, null);
+
+    assert.equal(
+      ledger.getUnresolvedActions().some(
+        item => item.actionId === "action-denied"
+      ),
+      false
+    );
+
+    assert.deepEqual(
+      ledger.listEvents().map(event => event.type),
+      [
+        ACTION_EVENT.SELECTED,
+        ACTION_EVENT.SUSPENDED,
+        ACTION_EVENT.AUTHORIZATION_DENIED
+      ]
+    );
+  });
   console.log(`\n${passed} action ledger tests passed.`);
 }
 
