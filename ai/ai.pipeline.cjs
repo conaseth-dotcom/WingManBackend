@@ -996,6 +996,57 @@ function selectProjectActionContinuation({
     };
   }
 }
+function reportProjectActionSuspended({
+  sessionId,
+  actionId,
+  requestId
+} = {}) {
+  const lookup = getRequiredSession(sessionId);
+  if (!lookup.ok) return lookup;
+
+  const { session, sessionId: normalizedSessionId } = lookup;
+
+  const normalizedActionId =
+    typeof actionId === "string" ? actionId.trim() : "";
+
+  const normalizedRequestId =
+    typeof requestId === "string" ? requestId.trim() : "";
+
+  if (!normalizedActionId || !normalizedRequestId) {
+    return {
+      ok: false,
+      sessionId: normalizedSessionId,
+      state: session.state,
+      error: "A valid governed actionId and confirmation requestId are required."
+    };
+  }
+
+  try {
+    session.actionLedger.recordSuspension({
+      actionId: normalizedActionId,
+      requestId: normalizedRequestId
+    });
+
+    const action = session.actionLedger.getAction(
+      normalizedActionId
+    );
+
+    return {
+      ok: true,
+      sessionId: normalizedSessionId,
+      state: session.state,
+      action: clone(action)
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      sessionId: normalizedSessionId,
+      state: session.state,
+      actionId: normalizedActionId,
+      error: err.message
+    };
+  }
+}
 function reportProjectActionStarted({ sessionId, actionId } = {}) {
   const lookup = getRequiredSession(sessionId);
   if (!lookup.ok) return lookup;
