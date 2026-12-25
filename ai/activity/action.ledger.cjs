@@ -279,7 +279,72 @@ function createActionLedger({
     });
   }
 
+  function recordAuthorizationDenied({
+    actionId,
+    requestId
+  } = {}) {
+    const normalizedActionId = requireNonEmptyString(
+      actionId,
+      "Governed actionId"
+    );
 
+    const normalizedRequestId = requireNonEmptyString(
+      requestId,
+      "Confirmation requestId"
+    );
+
+    if (!hasSelectedAction(normalizedActionId)) {
+      throw new Error(
+        `Cannot deny authorization for an unknown governed action: ${normalizedActionId}`
+      );
+    }
+
+    const suspension = events.find(
+      event =>
+        event.actionId === normalizedActionId &&
+        event.type === ACTION_EVENT.SUSPENDED
+    );
+
+    if (!suspension) {
+      throw new Error(
+        `Cannot deny authorization for an action that is not suspended: ${normalizedActionId}`
+      );
+    }
+
+    if (suspension.requestId !== normalizedRequestId) {
+      throw new Error(
+        `Authorization denial request does not match the suspended action: ${normalizedActionId}`
+      );
+    }
+
+    if (hasExecutionStarted(normalizedActionId)) {
+      throw new Error(
+        `Cannot deny authorization after execution started: ${normalizedActionId}`
+      );
+    }
+
+    if (hasExecutionResult(normalizedActionId)) {
+      throw new Error(
+        `Cannot deny authorization after execution completed: ${normalizedActionId}`
+      );
+    }
+
+    if (events.some(
+      event =>
+        event.actionId === normalizedActionId &&
+        event.type === ACTION_EVENT.AUTHORIZATION_DENIED
+    )) {
+      throw new Error(
+        `Authorization denial was already recorded: ${normalizedActionId}`
+      );
+    }
+
+    return appendEvent({
+      type: ACTION_EVENT.AUTHORIZATION_DENIED,
+      actionId: normalizedActionId,
+      requestId: normalizedRequestId
+    });
+  }
   function recordExecutionStarted({
     actionId
   } = {}) {
