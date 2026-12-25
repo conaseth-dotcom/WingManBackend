@@ -359,6 +359,16 @@ function createActionLedger({
       );
     }
 
+    if (events.some(
+      event =>
+        event.actionId === normalizedActionId &&
+        event.type === ACTION_EVENT.AUTHORIZATION_DENIED
+    )) {
+      throw new Error(
+        `Cannot start execution after user authorization was denied: ${normalizedActionId}`
+      );
+    }
+
     if (hasExecutionStarted(normalizedActionId)) {
       throw new Error(
         `Execution was already started for governed action: ${normalizedActionId}`
