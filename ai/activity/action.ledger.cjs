@@ -449,6 +449,17 @@ function createActionLedger({
         action.requestId = event.requestId;
         continue;
       }
+      if (event.type === ACTION_EVENT.AUTHORIZATION_DENIED) {
+        const action = actions.get(event.actionId);
+
+        if (!action) {
+          continue;
+        }
+
+        action.status = ACTION_STATUS.DENIED_BY_USER;
+        action.requestId = event.requestId;
+        continue;
+      }
       if (event.type === ACTION_EVENT.EXECUTION_STARTED) {
         const action = actions.get(event.actionId);
 
