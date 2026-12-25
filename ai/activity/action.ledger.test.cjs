@@ -224,7 +224,45 @@ function run() {
       ]
     );
   });
+  test("suspension projects AWAITING_USER_DECISION without starting execution", () => {
+    const ledger = createActionLedger({
+      sessionId: "session-suspended"
+    });
 
+    ledger.recordSelection({
+      actionId: "action-suspended",
+      name: "workspace_update"
+    });
+
+    const suspended = ledger.recordSuspension({
+      actionId: "action-suspended",
+      requestId: "confirmation-request-001"
+    });
+
+    assert.equal(
+      suspended.type,
+      ACTION_EVENT.SUSPENDED
+    );
+
+    const action = ledger.getAction("action-suspended");
+
+    assert.equal(
+      action.status,
+      ACTION_STATUS.AWAITING_USER_DECISION
+    );
+
+    assert.equal(action.startedAt, null);
+    assert.equal(action.completedAt, null);
+    assert.equal(action.result, null);
+
+    assert.deepEqual(
+      ledger.listEvents().map(event => event.type),
+      [
+        ACTION_EVENT.SELECTED,
+        ACTION_EVENT.SUSPENDED
+      ]
+    );
+  });
   console.log(`\n${passed}/10 action ledger tests passed.`);
 }
 
