@@ -1442,6 +1442,7 @@ function finalizeGovernedTurn({
   const unresolved = actions.filter(
     (action) =>
       action.status === "SELECTED" ||
+      action.status === "AWAITING_USER_DECISION" ||
       action.status === "WORKING"
   );
 
