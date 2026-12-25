@@ -263,7 +263,64 @@ function run() {
       ]
     );
   });
-  console.log(`\n${passed}/10 action ledger tests passed.`);
+    test("approved suspension proceeds to execution and success", () => {
+    const ledger = createActionLedger({
+      sessionId: "session-resumed"
+    });
+
+    ledger.recordSelection({
+      actionId: "action-resumed",
+      name: "workspace_update"
+    });
+
+    ledger.recordSuspension({
+      actionId: "action-resumed",
+      requestId: "confirmation-request-resumed"
+    });
+
+    const waiting = ledger.getAction("action-resumed");
+
+    assert.equal(
+      waiting.status,
+      ACTION_STATUS.AWAITING_USER_DECISION
+    );
+    assert.equal(waiting.startedAt, null);
+    assert.equal(waiting.completedAt, null);
+
+    ledger.recordExecutionStarted({
+      actionId: "action-resumed"
+    });
+
+    const working = ledger.getAction("action-resumed");
+
+    assert.equal(working.status, ACTION_STATUS.WORKING);
+    assert.equal(Number.isFinite(working.startedAt), true);
+    assert.equal(working.completedAt, null);
+
+    ledger.recordExecutionResult({
+      actionId: "action-resumed",
+      result: {
+        ok: true,
+        value: "completed"
+      }
+    });
+
+    const completed = ledger.getAction("action-resumed");
+
+    assert.equal(completed.status, ACTION_STATUS.SUCCEEDED);
+    assert.equal(Number.isFinite(completed.completedAt), true);
+
+    assert.deepEqual(
+      ledger.listEvents().map(event => event.type),
+      [
+        ACTION_EVENT.SELECTED,
+        ACTION_EVENT.SUSPENDED,
+        ACTION_EVENT.EXECUTION_STARTED,
+        ACTION_EVENT.EXECUTION_REPORTED
+      ]
+    );
+  });
+  console.log(`\n${passed} action ledger tests passed.`);
 }
 
 try {
