@@ -28,6 +28,7 @@ const { randomUUID } = require("crypto");
 
 const ACTION_EVENT = Object.freeze({
   SELECTED: "ACTION_SELECTED",
+  SUSPENDED: "ACTION_SUSPENDED",
   EXECUTION_STARTED: "ACTION_EXECUTION_STARTED",
   EXECUTION_REPORTED: "ACTION_EXECUTION_REPORTED"
 });
@@ -38,6 +39,7 @@ const ACTION_EVENT = Object.freeze({
 
 const ACTION_STATUS = Object.freeze({
   SELECTED: "SELECTED",
+  AWAITING_USER_DECISION: "AWAITING_USER_DECISION",
   WORKING: "WORKING",
   SUCCEEDED: "SUCCEEDED",
   FAILED: "FAILED"
@@ -224,6 +226,57 @@ function createActionLedger({
           : null
     });
   }
+  function recordSuspension({
+    actionId,
+    requestId
+  } = {}) {
+    const normalizedActionId = requireNonEmptyString(
+      actionId,
+      "Governed actionId"
+    );
+
+    const normalizedRequestId = requireNonEmptyString(
+      requestId,
+      "Confirmation requestId"
+    );
+
+    if (!hasSelectedAction(normalizedActionId)) {
+      throw new Error(
+        `Cannot suspend an unknown governed action: ${normalizedActionId}`
+      );
+    }
+
+    if (hasExecutionStarted(normalizedActionId)) {
+      throw new Error(
+        `Cannot suspend an action after execution started: ${normalizedActionId}`
+      );
+    }
+
+    if (hasExecutionResult(normalizedActionId)) {
+      throw new Error(
+        `Cannot suspend a completed governed action: ${normalizedActionId}`
+      );
+    }
+
+    if (
+      events.some(
+        event =>
+          event.actionId === normalizedActionId &&
+          event.type === ACTION_EVENT.SUSPENDED
+      )
+    ) {
+      throw new Error(
+        `Governed action is already suspended: ${normalizedActionId}`
+      );
+    }
+
+    return appendEvent({
+      type: ACTION_EVENT.SUSPENDED,
+      actionId: normalizedActionId,
+      requestId: normalizedRequestId
+    });
+  }
+
 
   function recordExecutionStarted({
     actionId
@@ -318,7 +371,17 @@ function createActionLedger({
 
         continue;
       }
+      if (event.type === ACTION_EVENT.SUSPENDED) {
+        const action = actions.get(event.actionId);
 
+        if (!action) {
+          continue;
+        }
+
+        action.status = ACTION_STATUS.AWAITING_USER_DECISION;
+        action.requestId = event.requestId;
+        continue;
+      }
       if (event.type === ACTION_EVENT.EXECUTION_STARTED) {
         const action = actions.get(event.actionId);
 
@@ -380,6 +443,7 @@ function createActionLedger({
       .filter(
         (action) =>
           action.status === ACTION_STATUS.SELECTED ||
+          action.status === ACTION_STATUS.AWAITING_USER_DECISION ||
           action.status === ACTION_STATUS.WORKING
       )
       .map(clone);
@@ -389,6 +453,7 @@ function createActionLedger({
     sessionId: normalizedSessionId,
     projectId: normalizedProjectId,
     recordSelection,
+    recordSuspension,
     recordExecutionStarted,
     recordExecutionResult,
     listEvents,
