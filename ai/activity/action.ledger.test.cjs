@@ -368,6 +368,58 @@ function run() {
       ]
     );
   });
+    test("execution is rejected after user authorization denial", () => {
+    const ledger = createActionLedger({
+      sessionId: "session-denial-rejection"
+    });
+
+    ledger.recordSelection({
+      actionId: "action-denial-rejection",
+      name: "workspace_delete"
+    });
+
+    ledger.recordSuspension({
+      actionId: "action-denial-rejection",
+      requestId: "request-denial-rejection"
+    });
+
+    ledger.recordAuthorizationDenied({
+      actionId: "action-denial-rejection",
+      requestId: "request-denial-rejection"
+    });
+
+    const eventsBefore = ledger.listEvents();
+
+    assert.throws(
+      () => ledger.recordExecutionStarted({
+        actionId: "action-denial-rejection"
+      }),
+      /Cannot start execution after user authorization was denied/
+    );
+
+    assert.deepEqual(
+      ledger.listEvents(),
+      eventsBefore
+    );
+
+    const action = ledger.getAction("action-denial-rejection");
+
+    assert.equal(
+      action.status,
+      ACTION_STATUS.DENIED_BY_USER
+    );
+
+    assert.equal(action.startedAt, null);
+    assert.equal(action.completedAt, null);
+    assert.equal(action.result, null);
+
+    assert.equal(
+      ledger.getUnresolvedActions().some(
+        item => item.actionId === "action-denial-rejection"
+      ),
+      false
+    );
+  });
   console.log(`\n${passed} action ledger tests passed.`);
 }
 

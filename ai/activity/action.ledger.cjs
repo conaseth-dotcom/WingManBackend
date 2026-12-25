@@ -542,6 +542,7 @@ function createActionLedger({
     projectId: normalizedProjectId,
     recordSelection,
     recordSuspension,
+    recordAuthorizationDenied,
     recordExecutionStarted,
     recordExecutionResult,
     listEvents,
