@@ -1062,6 +1062,108 @@ test("suspended governed action prevents premature turn finalization", () => {
     /unresolved actions/
   );
 });
+test("denied suspended action settles without execution", () => {
+  const pipeline = loadPipeline();
+  const connected = connectReadyForIntroduction(pipeline);
+
+  completeIntroduction(pipeline, connected.sessionId);
+
+  const availableActions = [
+    {
+      name: "workspace_create",
+      description: "Create a file.",
+      parameters: {}
+    }
+  ];
+
+  const begun = pipeline.beginChat({
+    sessionId: connected.sessionId,
+    channel: "USER",
+    message: "Create a report.",
+    availableActions
+  });
+
+  assert.equal(begun.ok, true);
+
+  const selected = pipeline.completeChat({
+    sessionId: connected.sessionId,
+    turnId: begun.operation.turnId,
+    channel: "USER",
+    reply: "I will create the report.",
+    actionChoice: {
+      name: "workspace_create",
+      parameters: {
+        path: "reports/denied.txt",
+        content: "This should not be created."
+      }
+    }
+  });
+
+  assert.equal(selected.ok, true);
+
+  const actionId = selected.actionChoice.actionId;
+  const requestId = "confirmation-denied-report";
+
+  const suspended = pipeline.reportProjectActionSuspended({
+    sessionId: connected.sessionId,
+    actionId,
+    requestId
+  });
+
+  assert.equal(suspended.ok, true);
+  assert.equal(
+    suspended.action.status,
+    "AWAITING_USER_DECISION"
+  );
+
+  const denied = pipeline.reportProjectActionAuthorizationDenied({
+    sessionId: connected.sessionId,
+    actionId,
+    requestId
+  });
+
+  assert.equal(denied.ok, true);
+  assert.equal(
+    denied.action.status,
+    "DENIED_BY_USER"
+  );
+
+  assert.equal(denied.action.startedAt, null);
+  assert.equal(denied.action.completedAt, null);
+
+  const attemptedStart = pipeline.reportProjectActionStarted({
+    sessionId: connected.sessionId,
+    actionId
+  });
+
+  assert.equal(attemptedStart.ok, false);
+  assert.match(
+    attemptedStart.error,
+    /authorization was denied/
+  );
+
+  const duplicateDenial =
+    pipeline.reportProjectActionAuthorizationDenied({
+      sessionId: connected.sessionId,
+      actionId,
+      requestId
+    });
+
+  assert.equal(duplicateDenial.ok, false);
+  assert.match(
+    duplicateDenial.error,
+    /already recorded/
+  );
+
+  const finalized = pipeline.finalizeGovernedTurn({
+    sessionId: connected.sessionId,
+    turnId: begun.operation.turnId,
+    channel: "USER",
+    reply: "The requested operation was not performed because authorization was denied."
+  });
+
+  assert.equal(finalized.ok, true);
+});
 test("WingMan operational telephone traverses the governed action ledger", () => {
   const pipeline = loadPipeline();
   const connected = connectReadyForIntroduction(pipeline);
