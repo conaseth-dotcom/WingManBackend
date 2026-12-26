@@ -322,6 +322,32 @@ router.post('/project/action/suspend', (req, res) => {
   }
 });
 
+router.post('/project/action/deny', (req, res) => {
+  console.log('[WM-PROJECT] POST /api/ai/project/action/deny');
+
+  try {
+    const { sessionId, actionId, requestId } = req.body || {};
+
+    return sendResult(
+      res,
+      AIEngine.reportProjectActionAuthorizationDenied({
+        sessionId,
+        actionId,
+        requestId
+      })
+    );
+  } catch (err) {
+    console.error(
+      '[WM-PROJECT] Project action authorization denial reporting failed:',
+      err
+    );
+
+    return res.status(500).json({
+      ok: false,
+      error: err.message
+    });
+  }
+});
 router.post('/project/action/start', (req, res) => {
   console.log('[WM-PROJECT] POST /api/ai/project/action/start');
   try {
