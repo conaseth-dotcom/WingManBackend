@@ -185,7 +185,39 @@ function selectProjectActionContinuation({
     });
   });
 }
+function reportProjectActionSuspended({
+  sessionId,
+  actionId,
+  requestId
+} = {}) {
+  return run('reportProjectActionSuspended', () => {
+    const validated = requireSessionId(sessionId);
+    if (!validated.ok) return validated;
 
+    return AIPipeline.reportProjectActionSuspended({
+      sessionId: validated.sessionId,
+      actionId,
+      requestId
+    });
+  });
+}
+
+function reportProjectActionAuthorizationDenied({
+  sessionId,
+  actionId,
+  requestId
+} = {}) {
+  return run('reportProjectActionAuthorizationDenied', () => {
+    const validated = requireSessionId(sessionId);
+    if (!validated.ok) return validated;
+
+    return AIPipeline.reportProjectActionAuthorizationDenied({
+      sessionId: validated.sessionId,
+      actionId,
+      requestId
+    });
+  });
+}
 function reportProjectActionStarted({
   sessionId,
   actionId
