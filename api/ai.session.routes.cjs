@@ -295,6 +295,32 @@ router.post('/project/action/continue', (req, res) => {
     });
   }
 });
+router.post('/project/action/suspend', (req, res) => {
+  console.log('[WM-PROJECT] POST /api/ai/project/action/suspend');
+
+  try {
+    const { sessionId, actionId, requestId } = req.body || {};
+
+    return sendResult(
+      res,
+      AIEngine.reportProjectActionSuspended({
+        sessionId,
+        actionId,
+        requestId
+      })
+    );
+  } catch (err) {
+    console.error(
+      '[WM-PROJECT] Project action suspension reporting failed:',
+      err
+    );
+
+    return res.status(500).json({
+      ok: false,
+      error: err.message
+    });
+  }
+});
 
 router.post('/project/action/start', (req, res) => {
   console.log('[WM-PROJECT] POST /api/ai/project/action/start');
