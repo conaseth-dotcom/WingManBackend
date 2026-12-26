@@ -5,52 +5,65 @@ const test = require("node:test");
 const express = require("express");
 const http = require("node:http");
 
-const AIEngine = require("../ai/ai.engine.cjs");
-const aiRouter = require("./ai.session.routes.cjs");
-
 test("AI project-action HTTP suspension and denial routes", async () => {
-  const originalSuspended =
-    AIEngine.reportProjectActionSuspended;
+  const enginePath = require.resolve("../ai/ai.engine.cjs");
+  const routerPath = require.resolve("./ai.session.routes.cjs");
 
-  const originalDenied =
-    AIEngine.reportProjectActionAuthorizationDenied;
+  const originalEngineCache = require.cache[enginePath];
+  const originalRouterCache = require.cache[routerPath];
 
   const calls = [];
 
-  AIEngine.reportProjectActionSuspended = (args) => {
-    calls.push({ operation: "suspend", args });
+  const mockEngine = {
+    reportProjectActionSuspended(args) {
+      calls.push({ operation: "suspend", args });
 
-    return {
-      ok: true,
-      action: {
-        actionId: args.actionId,
-        requestId: args.requestId,
-        status: "AWAITING_USER_DECISION"
-      }
-    };
+      return {
+        ok: true,
+        action: {
+          actionId: args.actionId,
+          requestId: args.requestId,
+          status: "AWAITING_USER_DECISION"
+        }
+      };
+    },
+
+    reportProjectActionAuthorizationDenied(args) {
+      calls.push({ operation: "deny", args });
+
+      return {
+        ok: true,
+        action: {
+          actionId: args.actionId,
+          requestId: args.requestId,
+          status: "DENIED_BY_USER"
+        }
+      };
+    }
   };
 
-  AIEngine.reportProjectActionAuthorizationDenied = (args) => {
-    calls.push({ operation: "deny", args });
-
-    return {
-      ok: true,
-      action: {
-        actionId: args.actionId,
-        requestId: args.requestId,
-        status: "DENIED_BY_USER"
-      }
-    };
-  };
-
-  const app = express();
-  app.use(express.json());
-  app.use("/api/ai", aiRouter);
-
-  const server = http.createServer(app);
+  let server;
 
   try {
-    await new Promise((resolve) => {
+    require.cache[enginePath] = {
+      id: enginePath,
+      filename: enginePath,
+      loaded: true,
+      exports: mockEngine
+    };
+
+    delete require.cache[routerPath];
+
+    const aiRouter = require("./ai.session.routes.cjs");
+
+    const app = express();
+    app.use(express.json());
+    app.use("/api/ai", aiRouter);
+
+    server = http.createServer(app);
+
+    await new Promise((resolve, reject) => {
+      server.once("error", reject);
       server.listen(0, "127.0.0.1", resolve);
     });
 
@@ -107,7 +120,7 @@ test("AI project-action HTTP suspension and denial routes", async () => {
       args: identifiers
     });
 
-    AIEngine.reportProjectActionAuthorizationDenied = () => ({
+    mockEngine.reportProjectActionAuthorizationDenied = () => ({
       ok: false,
       error: "Authorization denial was already recorded."
     });
@@ -116,25 +129,30 @@ test("AI project-action HTTP suspension and denial routes", async () => {
 
     assert.equal(rejected.status, 400);
     assert.equal(rejected.body.ok, false);
-    assert.match(
-      rejected.body.error,
-      /already recorded/
-    );
+    assert.match(rejected.body.error, /already recorded/);
 
     assert.equal(calls.length, 2);
 
   } finally {
-    AIEngine.reportProjectActionSuspended =
-      originalSuspended;
-
-    AIEngine.reportProjectActionAuthorizationDenied =
-      originalDenied;
-
-    await new Promise((resolve, reject) => {
-      server.close((err) => {
-        if (err) reject(err);
-        else resolve();
+    if (server && server.listening) {
+      await new Promise((resolve, reject) => {
+        server.close((err) => {
+          if (err) reject(err);
+          else resolve();
+        });
       });
-    });
+    }
+
+    if (originalEngineCache) {
+      require.cache[enginePath] = originalEngineCache;
+    } else {
+      delete require.cache[enginePath];
+    }
+
+    if (originalRouterCache) {
+      require.cache[routerPath] = originalRouterCache;
+    } else {
+      delete require.cache[routerPath];
+    }
   }
 });
